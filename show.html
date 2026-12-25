@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <title>Celebrity Bluff: big screen</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/game/game.css" />
+    <link rel="stylesheet" href="/src/show/screen.css" />
+  </head>
+  <body>
+    <div id="idle"><p>Celebrity Bluff</p></div>
+    <iframe id="frame" title="The show" allow="autoplay; fullscreen" hidden></iframe>
+    <div id="timer" role="timer" hidden>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="base" cx="50" cy="50" r="50" /><circle class="pie" cx="50" cy="50" r="25" pathLength="1" /></svg>
+      <b></b>
+    </div>
+    <div id="cover"></div>
+    <p id="toast" role="status"></p>
+
+    <dialog id="gate" aria-labelledby="gate-title">
+      <h1 id="gate-title">Celebrity Bluff</h1>
+      <button id="start" type="button" autofocus>Start the show</button>
+      <p>Press Enter. The screen becomes full and the sound turns on.</p>
+    </dialog>
+
+    <dialog id="connect" aria-labelledby="connect-title">
+      <div class="code"><canvas id="code" role="img" aria-label="Code for the host's phone"></canvas></div>
+      <div class="words">
+        <h1 id="connect-title">Host: scan to control the show</h1>
+        <ol>
+          <li>Connect the phone and this laptop to the same network: the same Wi-Fi or a phone hotspot. Internet is not needed.</li>
+          <li>Point the phone’s camera at the code and open the link.</li>
+          <li>More than one host? Up to 4 phones can scan, for example one for the scenes and one for the scores.</li>
+        </ol>
+        <p id="joined" role="status"></p>
+        <p class="full-hint"><kbd>F11</kbd>Press F11 for full screen</p>
+        <p class="small" id="where"></p>
+        <div id="help" hidden>
+          <h2>The phone cannot open the page?</h2>
+          <p id="help-wifi"></p>
+          <p id="help-firewall"></p>
+          <code id="allow"></code>
+        </div>
+        <div class="keys">
+          <button id="laptop" type="button"><kbd>L</kbd>Control from this computer</button>
+          <button id="switch" type="button" hidden><kbd>N</kbd>Use another network</button>
+          <button id="hide" type="button"><kbd>Esc</kbd>Hide the code</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="menu" aria-labelledby="menu-title">
+      <h1 id="menu-title">Show menu</h1>
+      <div class="columns">
+        <div id="menu-pages"></div>
+        <div id="menu-tools"></div>
+      </div>
+      <p class="small">Arrow keys move, Enter chooses, Esc closes. During the show: M menu, Q code, full stop (.) black screen.</p>
+    </dialog>
+    <script type="module" src="/src/show/screen-main.js"></script>
+  </body>
+</html>

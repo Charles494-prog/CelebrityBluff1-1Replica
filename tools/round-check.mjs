@@ -1,0 +1,34 @@
+import { withBrowser } from './browser.mjs';
+
+const site = 'http://127.0.0.1:4173';
+const round = process.argv[2] ?? '1';
+await withBrowser(async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  const time = () => page.evaluate(() => window.titleIntro.time);
+  await page.goto(`${site}/round-${round}.html`);
+  await page.waitForFunction(() => window.titleIntro);
+  await page.waitForTimeout(round.startsWith('3') ? 11000 : 8000);
+  const frames = (await page.evaluate(() => window.titleIntro.frames)).slice(5);
+  console.log('plays to', (await time()).toFixed(1), 's; frames', frames.length, 'slower than 20 ms:', frames.filter((f) => f > 20).length);
+  await page.mouse.click(600, 300);
+  await page.waitForTimeout(300);
+  console.log('after a click it restarts at', (await time()).toFixed(1));
+  await page.waitForTimeout(1200);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  console.log('after Space it restarts at', (await time()).toFixed(1));
+  const calm = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  await calm.goto(`${site}/round-${round}.html`);
+  await calm.waitForFunction(() => window.titleIntro);
+  const first = await calm.evaluate(() => window.titleIntro.time);
+  await calm.waitForTimeout(3400);
+  console.log('reduced motion: still at', first.toFixed(1), 'then', (await calm.evaluate(() => window.titleIntro.time)).toFixed(1));
+  await page.goto(`${site}/`);
+  await page.waitForFunction(() => window.titleIntro);
+  await page.waitForTimeout(800);
+  console.log('intro still plays:', (await time()) > 0.3);
+  console.log('page errors:', problems.length ? problems : 'none');
+}, ['--enable-gpu', '--use-angle=gl-egl', '--ignore-gpu-blocklist']);

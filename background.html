@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#9e6e79" />
+    <title>Blurred burst background</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #9e6e79; }
+      canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; background: #9e6e79; }
+      canvas[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="burst" aria-hidden="true"></canvas>
+    <script type="module">
+      import { playBurst } from '/src/blur-burst.js';
+
+      const canvas = document.getElementById('burst');
+      const burst = playBurst(canvas);
+      if (burst) window.titleIntro = burst;
+      else canvas.hidden = true;
+    </script>
+  </body>
+</html>

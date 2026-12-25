@@ -1,0 +1,137 @@
+import { element, fitAll, textBox } from './fact-bluff-dom.js';
+import { mountGame } from './kit.js';
+import { inTime, loadQuestions } from './load-questions.js';
+import { round1 } from './round-1-content.js';
+import { BOARDS, CARD_BACK, CARD_FACE, OVAL, SOUNDS } from './round-1-data.js';
+import { drawFace } from './round-1-face.js';
+import { createRules } from './round-1-rules.js';
+import { wordShape } from './word-shapes.js';
+
+let boards = BOARDS;
+
+function loadPictures() {
+  [CARD_BACK, CARD_FACE, OVAL, ...boards.flatMap(({ cards }) => cards.map(({ picture }) => picture))].forEach((src) => {
+    const image = new Image();
+    image.src = src;
+    image.decode().catch(() => {});
+  });
+}
+
+let table = null;
+let tableBoard = null;
+
+function drawTable(board) {
+  const cards = boards[board].cards.map((card, i) =>
+    element(
+      'button',
+      { class: 'card', type: 'button', style: `--place: ${i - 1}` },
+      element(
+        'span',
+        { class: 'turner' },
+        element('span', { class: 'front' }, drawFace(card)),
+        element('img', { class: 'back', src: CARD_BACK, alt: '', draggable: 'false' }),
+      ),
+    ),
+  );
+  return element('div', { class: 'table' }, ...cards);
+}
+
+function showTable(board, state, before, moving) {
+  const kept = table?.isConnected && tableBoard === state.board;
+  if (!kept) {
+    table = drawTable(state.board);
+    tableBoard = state.board;
+    if (moving && before?.step === 'board') table.classList.add('deal');
+    board.replaceChildren(table);
+  }
+  const { cards } = boards[state.board];
+  table.classList.toggle('passing', state.step === 'show' && state.shown > 0);
+  [...table.children].forEach((node, i) => {
+    const used = state.used.includes(i);
+    const open = state.step === 'board' && !used;
+    node.classList.toggle('big', state.step === 'show' && state.shown === i);
+    node.classList.toggle('used', used);
+    node.classList.toggle('turning', moving && used && before?.card === i);
+    node.toggleAttribute('data-act', open);
+    if (open) node.dataset.act = `open-${i + 1}`;
+    node.tabIndex = open ? 0 : -1;
+    node.setAttribute('aria-disabled', String(!open));
+    node.setAttribute('aria-label', `${cards[i].title} ${cards[i].points} POINTS${used ? ', used' : ''}`);
+  });
+  if (moving && before?.step === 'answer') {
+    const oval = element('div', { class: 'oval leaving', 'aria-hidden': 'true' });
+    oval.addEventListener('animationend', () => oval.remove());
+    board.append(oval);
+  }
+}
+
+function letters(text) {
+  let count = 0;
+  return text.split(/(\s+)/).map((part) => {
+    if (!part.trim()) return part;
+    const word = element('span', { class: 'word' });
+    [...part].forEach((letter) => word.append(element('i', { style: `--n: ${count++}` }, letter)));
+    return word;
+  });
+}
+
+function drawAnswer(answer) {
+  return element('div', { class: 'answer' }, element('div', { class: 'oval' }, element('div', { class: 'gleam' })), textBox('heading', 'Tamang Sagot', 9.4), textBox('right-answer', answer, 6.4, letters(answer)));
+}
+
+function drawChosen(card) {
+  return element('div', { class: 'chosen', role: 'img', 'aria-label': `${card.title} ${card.points} POINTS` }, drawFace(card));
+}
+
+function view(board, state, { before, cause }) {
+  const moving = Boolean(before) && cause !== 'undo' && cause !== 'restart';
+  board.classList.toggle('still', !moving);
+  if (state.step === 'show' || state.step === 'board') {
+    showTable(board, state, before, moving);
+    return;
+  }
+  const card = boards[state.board].cards[state.card];
+  const screens = {
+    card: () => drawChosen(card),
+    question: () => textBox('panel question', card.question, 6.6),
+    call: () => element('div', { class: `call ${state.call.toLowerCase()}` }, textBox('', state.call, 20.7, [wordShape(state.call)])),
+    answer: () => drawAnswer(card.answer),
+  };
+  board.replaceChildren(screens[state.step]());
+  fitAll(board);
+}
+
+function sound(before, after) {
+  if (after.step === 'show' && after.shown >= 0) return SOUNDS.reveal;
+  if (after.step === 'card') return SOUNDS.card;
+  if (after.step === 'call') return SOUNDS[after.call];
+  return null;
+}
+
+boards = await loadQuestions('round-1', round1, boards);
+loadPictures();
+await inTime(document.fonts.load("1em 'Anton'"));
+
+const rules = createRules(() => boards);
+const game = mountGame({ name: 'round-1', rules, view, sound });
+
+game.worth = () => {
+  const { board, card, step } = game.state;
+  return ['call', 'answer'].includes(step) ? { key: `${board}-${card}`, amount: boards[board].cards[card].points, left: 0 } : null;
+};
+game.refresh = async () => {
+  const sets = boards.length;
+  boards = await loadQuestions('round-1', round1, boards);
+  loadPictures();
+  table = null;
+  if (boards.length < sets) game.restart();
+  else view(document.getElementById('board'), game.state, { before: null, cause: 'open' });
+};
+
+document.fonts.ready.then(() => {
+  const warm = element('div', { class: 'warm', 'aria-hidden': 'true' }, drawAnswer('0123456789'), textBox('panel question', '0123456789', 6.6), ...boards.flatMap(({ cards }) => cards.map(drawChosen)));
+  warm.inert = true;
+  document.body.append(warm);
+  fitAll(warm);
+  setTimeout(() => warm.remove(), 900);
+});

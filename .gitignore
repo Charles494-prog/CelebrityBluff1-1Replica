@@ -1,0 +1,13 @@
+node_modules
+dist
+.tmp
+.verify
+reference/
+dist-next
+.verify/
+show-data/
+*GILSANUB*
+*gilsanub*
+CHECKPOINT.md
+*Gill*Sans*
+*.otf

@@ -1,0 +1,10 @@
+#board { display: block; overflow: hidden; }
+.war-panel { position: absolute; left: 2.8%; right: 2.8%; top: 10.3%; height: 79.4%; display: grid; place-items: center; background: #013fdc; border: max(2px, calc(var(--unit) * 0.47)) solid #c1cff5; border-radius: calc(var(--unit) * 2.46); box-shadow: 0 calc(var(--unit) * 0.31) calc(var(--unit) * 0.42) rgb(0 0 0 / 0.4); overflow: hidden; }
+.war-panel > * { grid-area: 1 / 1; }
+.war-clue { padding: 0 calc(var(--unit) * 2); font-size: calc(var(--unit) * var(--size)); font-style: italic; line-height: 1.15; text-align: center; text-wrap: balance; }
+.war-letters { display: grid; place-items: center; width: 94%; height: 92%; font-family: var(--stamp); }
+.war-text { width: max-content; margin-right: -0.0375em; color: #fff; line-height: 1.2; letter-spacing: 0.0375em; text-align: center; white-space: pre; }
+.war-panel[hidden], .war-clue[hidden] { display: none; }
+@media (orientation: portrait) {
+  .war-clue { font-size: min(calc(1vw * var(--size) * 2), 20vw); padding: 0 3vw; }
+}

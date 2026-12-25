@@ -1,0 +1,17 @@
+html, body { background: #f00; }
+#board { display: flex; flex-direction: column; background: #f00; place-items: stretch; }
+.teams { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+.team { display: grid; grid-template-rows: 26fr 9fr 50fr; min-width: 0; min-height: 0; border-left: max(2px, calc(var(--unit) * 0.2)) solid #000; }
+.team:first-child { border-left: 0; }
+.head, .main { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-width: 0; min-height: 0; padding: calc(var(--unit) * 0.6) calc(var(--unit) * 1.2); font-family: var(--loud); }
+.name, .score { display: block; width: 100%; text-align: center; text-wrap: balance; }
+.name { line-height: 1.05; }
+.score { line-height: 1.15; }
+.name.break { overflow-wrap: anywhere; }
+.band { background: #ff0; }
+
+@media (orientation: portrait) {
+  .teams { grid-template: repeat(var(--count), minmax(0, 1fr)) / minmax(0, 1fr); }
+  .team { grid-template-rows: minmax(0, 1fr) 10px minmax(0, 1fr); border-left: 0; border-top: 2px solid #000; }
+  .team:first-child { border-top: 0; }
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060a1c" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Celebrity Bluff: controller</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/game/game.css" />
+    <link rel="stylesheet" href="/src/show/controller.css" />
+  </head>
+  <body>
+    <main id="door">
+      <h1 id="door-title">Connecting…</h1>
+      <p id="door-text"></p>
+      <button id="door-again" type="button" hidden>Try again</button>
+    </main>
+
+    <div id="desk" data-tab="live" hidden>
+      <header>
+        <div class="now">
+          <p id="playing"></p>
+        </div>
+        <p id="status"><span></span><b id="status-text"></b></p>
+      </header>
+      <div id="alerts" role="status"></div>
+      <section id="setup" aria-label="Set up questions"></section>
+      <section id="timer" aria-label="Timer"></section>
+      <main id="live" aria-label="Controls for this page"></main>
+      <section id="scenes" aria-label="Switch the big screen">
+        <h2>Scenes</h2>
+        <div id="pages"></div>
+        <div id="all"></div>
+        <div id="more"></div>
+      </section>
+      <section id="scores" aria-label="Scores"></section>
+      <nav id="modes" aria-label="Work">
+        <button type="button" data-open="live">Show</button>
+        <button type="button" data-open="scenes">Scenes</button>
+        <button type="button" data-open="scores">Scores</button>
+        <button type="button" data-open="setup">Questions</button>
+      </nav>
+      <p id="note" role="status"></p>
+      <footer>
+        <div id="tools"></div>
+        <nav id="tabs" aria-label="Sections">
+          <button type="button" data-open="live">Show</button>
+          <button type="button" data-open="scenes">Scenes</button>
+          <button type="button" data-open="scores">Scores</button>
+          <button type="button" data-open="setup">Questions</button>
+        </nav>
+      </footer>
+    </div>
+    <script type="module" src="/src/show/controller-main.js"></script>
+  </body>
+</html>

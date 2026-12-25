@@ -1,0 +1,30 @@
+@font-face { font-family: 'Anton'; src: url('/fonts/Anton-Regular.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Bowlby One'; src: url('/fonts/BowlbyOne-Regular.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Montserrat Black'; src: url('/fonts/Montserrat-Black.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Gill Sans Ultra Bold'; src: local('Gill Sans Ultra Bold'), local('GillSans-UltraBold'), local('Gill Sans MT Ultra Bold'); font-display: block; }
+
+:root {
+  --unit: min(1vw, 1.7778vh);
+  --blue: #0042dd;
+  --option: #1c46c4;
+  --card: #ff4a3d;
+  --red: #c8231f;
+  --fact: #0070c0;
+  --bluff: #c00000;
+  --yellow: #ffff00;
+  --line: rgb(255 255 255 / 0.9);
+  --body: 'Anton', Impact, sans-serif;
+  --loud: 'Bowlby One', sans-serif;
+  --stamp: 'Gill Sans Ultra Bold', 'Montserrat Black', sans-serif;
+}
+
+.shape { display: block; height: 1em; overflow: visible; fill: currentColor; stroke: #fff; stroke-width: 0; paint-order: stroke fill; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8c6e78; color: #fff; font-family: var(--body); }
+#burst { position: fixed; inset: 0; width: 100%; height: 100%; }
+#board { position: fixed; inset: 0; display: grid; place-items: center; user-select: none; }
+.panel { display: grid; place-items: center; text-align: center; border: calc(var(--unit) * 0.25) solid var(--line); border-radius: calc(var(--unit) * 1.2); box-shadow: 0 calc(var(--unit) * 0.5) calc(var(--unit) * 1.6) rgb(0 0 0 / 0.35); padding: calc(var(--unit) * 2); text-wrap: balance; }
+#board.screen * { pointer-events: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: calc(var(--unit) * 0.4) solid var(--yellow); outline-offset: calc(var(--unit) * 0.3); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; } }
