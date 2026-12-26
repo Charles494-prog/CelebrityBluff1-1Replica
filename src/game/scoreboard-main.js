@@ -1,8 +1,8 @@
 import { mountGame } from './kit.js';
 import { fit, isTall, unit } from './round-3-fit.js';
-import { createRules, isValid } from './scoreboard-rules.js';
+import { createRules } from './scoreboard-rules.js';
+import { SAVED, readScores } from './scoreboard-saved.js';
 
-const KEEP = 'celebrity-bluff:scoreboard:saved';
 const TAB = 'celebrity-bluff:scoreboard';
 const rules = createRules();
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,9 +16,7 @@ function part(tag, name) {
 
 function restore() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEEP));
-    if (isValid(saved)) sessionStorage.setItem(TAB, JSON.stringify({ ...saved, asking: false }));
-    else sessionStorage.removeItem(TAB);
+    sessionStorage.setItem(TAB, JSON.stringify(readScores(localStorage.getItem(SAVED))));
   } catch {
     return;
   }
@@ -27,7 +25,7 @@ function restore() {
 function save(state) {
   written = JSON.stringify({ ...state, asking: false });
   try {
-    localStorage.setItem(KEEP, written);
+    localStorage.setItem(SAVED, written);
   } catch {
     return;
   }
@@ -83,5 +81,5 @@ game.undo = () => game.act(game.state.asking ? 'reset-no' : 'undo');
 game.restart = () => game.act('reset');
 
 addEventListener('storage', (event) => {
-  if (event.key === KEEP && event.newValue && event.newValue !== written) location.reload();
+  if (event.key === SAVED && event.newValue && event.newValue !== written) location.reload();
 });

@@ -46,7 +46,7 @@ try {
     await desk.reload();
     await desk.waitForTimeout(800);
     await begin('restart with a controller open on this computer: new code');
-    await screen.screenshot({ path: `${root}/.verify/2026-12-25-simple-controller/fresh-code.png` });
+    await screen.screenshot({ path: `${root}/.verify/2026-12-26-guided-controller/fresh-code.png` });
     await openScene(desk, 'Jackpot');
     await screen.locator('#frame[src^="/game-jackpot"]').waitFor();
     await screen.goto('about:blank');

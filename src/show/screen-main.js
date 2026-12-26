@@ -1,6 +1,8 @@
 import { openStream, post } from './link.js';
 import { PAGES, findPage } from './pages.js';
 import { createPlayer } from './player.js';
+import { createBuzzerHost } from '../buzzer/host.js';
+import { createBanner } from './buzz-banner.js';
 import { drawCode } from './qr.js';
 import { createTimer, drawTimer } from './timer.js';
 
@@ -50,8 +52,9 @@ async function report() {
 }
 
 function keep() {
+  if (!run) return;
   try {
-    sessionStorage.setItem(STORE, JSON.stringify({ run, page: player.page, black: player.black, timer: timer.saved }));
+    sessionStorage.setItem(STORE, JSON.stringify({ run, page: player.page, black: player.black, timer: timer.saved, place: player.place }));
   } catch {
     return;
   }
@@ -60,7 +63,7 @@ function keep() {
 function remembered() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORE));
-    return findPage(saved?.page) ? { run: saved.run, page: saved.page, black: saved.black === true, timer: saved.timer } : null;
+    return saved && (saved.page === null || findPage(saved.page)) ? { run: saved.run, page: saved.page, black: saved.black === true, timer: saved.timer, place: saved.place } : null;
   } catch {
     return null;
   }
@@ -77,6 +80,7 @@ function moved() {
 }
 
 let timer = createTimer();
+const buzzer = createBuzzerHost({ send: ({ type, ...more }) => tell(type, more), onChange: (next) => player.hear(next) });
 const player = createPlayer({
   timer: {
     get state() {
@@ -87,17 +91,20 @@ const player = createPlayer({
   frame: find('frame'),
   cover: find('cover'),
   idle: find('idle'),
+  tellBuzzer: (action) => buzzer.press(action),
   onKey: pressed,
   onMove: moved,
   onChange(next) {
     stage = next;
-    if (next.page) keep();
+    keep();
     report();
   },
 });
 
-async function resume({ page, black, timer: saved }) {
+async function resume({ page, black, timer: saved, place }) {
+  player.recall(place);
   if (saved) timer = createTimer({ saved });
+  if (!page) return;
   await player.open(page);
   if (black && player.page === page) player.setBlack(true);
 }
@@ -191,7 +198,7 @@ function openMenu() {
   find('menu-pages').replaceChildren(...PAGES.map(({ id, label }) => button(label, () => player.run({ name: 'page', page: id, rev: player.rev }), { on: id === player.page, disabled: missing.includes(id) })));
   const tools = [button(player.black ? 'Show the screen again' : 'Black screen', () => player.setBlack(!player.black))];
   if (page?.kind === 'intro') tools.push(button('Replay this intro', () => run('replay')));
-  if (page?.kind === 'game') tools.push(button('Undo', () => run('undo')));
+  if (player.place.history.length) tools.push(button('Undo', () => run('undo')));
   if (page?.kind === 'game' && !page.ownRestart) tools.push(button('Restart this game', () => run('restart'), { sure: 'Press again to restart' }));
   tools.push(
     button('Connect a phone (show the code)', () => tell('code-screen'), { disabled: !me }),
@@ -278,6 +285,8 @@ drawTimer(find('timer'), {
   share: () => timer.share(),
 });
 
+createBanner({ node: find('buzz'), buzzer, isShown: () => player.page === 'word-war' && !player.black });
+
 const stream = openStream('/api/screen/events', {
   onLost() {
     me = null;
@@ -300,6 +309,7 @@ const stream = openStream('/api/screen/events', {
       stage = player.look();
       report();
     }
+    if (buzzer.receive(message)) return;
     if (message.type === 'command') {
       const result = player.run(message);
       done.push({ id: message.id, ...result });
@@ -318,7 +328,7 @@ const stream = openStream('/api/screen/events', {
       server = message;
       if (isFirst) {
         isFirst = false;
-        if (!player.page && message.stage.page) resume(message.stage);
+        if (!player.page && message.stage.page) resume({ ...message.stage, place: message.stage });
         if (!player.page && !message.connect) gate.showModal();
       }
       drawConnect();

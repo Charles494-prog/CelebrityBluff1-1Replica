@@ -6,10 +6,14 @@ import { BOARDS, CARD_BACK, SOUNDS } from '../src/game/round-1-data.js';
 import { round1 } from '../src/game/round-1-content.js';
 import { createRules } from '../src/game/round-1-rules.js';
 import { createRunner } from '../src/game/runner.js';
+import { groupOf, keyOf } from '../src/game/round-1-groups.js';
+import { createRules as createScoreRules } from '../src/game/scoreboard-rules.js';
 
 const rules = createRules(() => BOARDS);
 
-const ids = (runner) => runner.actions().map(({ id }) => id);
+const ids = (runner) => runner.actions().map(({ id }) => id).filter((id) => !id.startsWith('team:'));
+const picks = (runner) => runner.actions().map(({ id }) => id).filter((id) => id.startsWith('team:')).join(' ');
+const plain = ({ run, ...state }) => state;
 const main = (runner) => runner.act(runner.actions().find((action) => action.main).id);
 
 function toBoard(runner) {
@@ -19,6 +23,7 @@ function toBoard(runner) {
 
 function play(runner, card, call) {
   assert.ok(runner.act(`open-${card}`));
+  assert.ok(runner.act('team:0'));
   main(runner);
   assert.deepEqual(ids(runner), ['fact', 'bluff']);
   assert.ok(runner.act(call));
@@ -70,7 +75,7 @@ test('every order of cards and both calls play through both boards', () => {
       }
       assert.deepEqual(ids(runner), ['again']);
       runner.act('again');
-      assert.deepEqual(runner.state, rules.start());
+      assert.deepEqual(plain(runner.state), plain(rules.start()));
     }
   }
 });
@@ -84,19 +89,19 @@ test('undo reopens a used card and walks back to the start', () => {
   assert.equal(runner.state.step, 'answer');
   assert.deepEqual(runner.state.used, []);
   while (runner.undo());
-  assert.deepEqual(runner.state, rules.start());
+  assert.deepEqual(plain(runner.state), plain(rules.start()));
 });
 
 test('the 30 point cards can be reached early', () => {
   const runner = createRunner(rules);
   toBoard(runner);
   assert.ok(runner.act('next-board'));
-  assert.deepEqual(runner.state, { ...rules.start(), board: 1 });
+  assert.deepEqual(plain(runner.state), { ...plain(rules.start()), board: 1 });
 });
 
 test('broken saved states are refused', () => {
   const start = rules.start();
-  const bad = [null, {}, { ...start, board: 2 }, { ...start, step: 'x' }, { ...start, step: 'card' }, { ...start, step: 'call', card: 0 }, { ...start, step: 'board', used: [5] }, { ...start, step: 'question', card: 1, used: [1] }];
+  const bad = [null, {}, { ...start, board: 2 }, { ...start, step: 'x' }, { ...start, run: undefined }, { ...start, team: 'TEAM 1' }, { ...start, step: 'card' }, { ...start, step: 'call', card: 0 }, { ...start, step: 'board', used: [5] }, { ...start, step: 'question', card: 1, used: [1] }];
   bad.forEach((saved) => assert.ok(!rules.isValid(saved)));
   assert.ok(rules.isValid(start));
 });
@@ -109,4 +114,117 @@ test('questions from the controller: good ones are kept, unfinished ones are ref
   assert.equal(change('points', '20'), null);
   assert.equal(change('picture', 'https://example.com/a.png'), null);
   assert.equal(round1.clean([]), null);
+});
+
+function show(count = 3) {
+  const board = createScoreRules();
+  const scores = createRunner(board);
+  if (count === 2) scores.act('drop:2');
+  for (let i = 3; i < count; i += 1) scores.act('more');
+  const runner = createRunner(createRules(() => BOARDS, () => scores.state));
+  const award = (verb, team) => {
+    const id = `${verb}:${team}:20:${keyOf(runner.state)}`;
+    board.offer(id);
+    assert.ok(scores.act(id));
+    board.offer(null);
+  };
+  const turn = (card, team, verb = 'win') => {
+    for (const id of [`open-${card}`, `team:${team}`, 'question', 'fact', 'answer']) assert.ok(runner.act(id), id);
+    award(verb, team);
+    assert.ok(runner.act('back'));
+  };
+  return { runner, scores, award, turn, group: () => groupOf(runner.state, scores.state) };
+}
+
+test('no group is ever chosen for the host, and nothing goes on without one', () => {
+  const { runner, turn, group } = show();
+  toBoard(runner);
+  for (const [card, team] of [[1, 1], [2, 0]]) {
+    runner.act(`open-${card}`);
+    assert.equal(group().team, null);
+    assert.deepEqual(ids(runner), []);
+    assert.ok(runner.actions().every((action) => !action.main));
+    ['question', 'fact', 'bluff', 'answer', 'back'].forEach((id) => assert.equal(runner.act(id), false, id));
+    runner.undo();
+    turn(card, team);
+  }
+});
+
+test('the group can change until Right or Wrong, then it is off for the set', () => {
+  const { runner, scores, award, group } = show();
+  toBoard(runner);
+  runner.act('open-1');
+  assert.equal(picks(runner), 'team:0 team:1 team:2');
+  runner.act('team:0');
+  assert.equal(picks(runner), 'team:1 team:2');
+  runner.act('question');
+  runner.act('team:2');
+  runner.act('bluff');
+  runner.act('team:1');
+  assert.equal(group().team, 1);
+  award('lose', 1);
+  assert.equal(picks(runner), '');
+  assert.equal(runner.act('team:0'), false);
+  assert.deepEqual(group(), { team: 1, played: [1] });
+  runner.act('answer');
+  runner.act('back');
+  runner.act('open-2');
+  assert.equal(runner.act('team:1'), false);
+  assert.equal(picks(runner), 'team:0 team:2');
+  scores.act('undo');
+  assert.equal(picks(runner), 'team:0 team:1 team:2');
+});
+
+test('undo on Scores of something else keeps the group off', () => {
+  const { runner, scores, turn, group } = show();
+  toBoard(runner);
+  turn(1, 0);
+  scores.act('more');
+  scores.act('undo');
+  assert.deepEqual(group().played, [0]);
+  scores.act('undo');
+  assert.deepEqual(group().played, []);
+});
+
+test('the second set and a restart begin with every group on', () => {
+  const { runner, scores, turn, group } = show();
+  toBoard(runner);
+  [1, 2, 3].forEach((card) => turn(card, card - 1));
+  assert.deepEqual(group().played, [0, 1, 2]);
+  runner.act('next-board');
+  assert.deepEqual(group().played, []);
+  toBoard(runner);
+  turn(1, 2);
+  assert.deepEqual(group().played, [2]);
+  runner.restart();
+  assert.deepEqual(group().played, []);
+  toBoard(runner);
+  scores.act('undo');
+  assert.deepEqual(group().played, []);
+});
+
+test('two groups are both free again once both have played', () => {
+  const { runner, turn, group } = show(2);
+  toBoard(runner);
+  turn(1, 1);
+  runner.act('open-2');
+  assert.equal(picks(runner), 'team:0');
+  runner.undo();
+  turn(2, 0);
+  assert.deepEqual(group().played, []);
+  runner.act('open-3');
+  assert.equal(picks(runner), 'team:0 team:1');
+});
+
+test('removing another team keeps the chosen group, removing the chosen one asks again', () => {
+  const { runner, scores, group } = show(4);
+  toBoard(runner);
+  runner.act('open-1');
+  runner.act('team:2');
+  runner.act('question');
+  scores.act('drop:0');
+  assert.equal(group().team, 1);
+  scores.act('drop:1');
+  assert.equal(group().team, null);
+  assert.equal(runner.act('fact'), false);
 });

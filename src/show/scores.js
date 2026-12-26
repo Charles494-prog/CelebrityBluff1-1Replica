@@ -1,6 +1,5 @@
-import { createRules, isValid } from '../game/scoreboard-rules.js';
-
-const KEEP = 'celebrity-bluff:scoreboard:saved';
+import { createRules } from '../game/scoreboard-rules.js';
+import { SAVED, readScores } from '../game/scoreboard-saved.js';
 
 export function createScores({ storage, onScreen }) {
   const rules = createRules();
@@ -9,8 +8,7 @@ export function createScores({ storage, onScreen }) {
   function read() {
     if (kept) return kept;
     try {
-      const saved = JSON.parse(storage.getItem(KEEP));
-      kept = isValid(saved) ? { ...saved, asking: false } : rules.start();
+      kept = readScores(storage.getItem(SAVED));
     } catch {
       kept = rules.start();
     }
@@ -18,6 +16,12 @@ export function createScores({ storage, onScreen }) {
   }
 
   return {
+    awardOf: (key) => (onScreen()?.state ?? read()).awards?.find((award) => award.key === key) ?? null,
+    idOf: (place) => (onScreen()?.state ?? read()).teams[place]?.id ?? null,
+    placeOf(id) {
+      const at = (onScreen()?.state ?? read()).teams.findIndex((team) => team.id === id);
+      return at < 0 ? null : at;
+    },
     get state() {
       const game = onScreen();
       if (game) kept = null;
@@ -42,7 +46,7 @@ export function createScores({ storage, onScreen }) {
         rules.offer(null);
       }
       try {
-        storage.setItem(KEEP, JSON.stringify(kept));
+        storage.setItem(SAVED, JSON.stringify(kept));
       } catch {
         return true;
       }

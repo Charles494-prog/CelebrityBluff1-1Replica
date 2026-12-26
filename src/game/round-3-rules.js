@@ -37,7 +37,7 @@ export function resultOf({ phase, topic, open, picks, right }, topics) {
   const good = (choices) => picks.filter((i) => choices[i].answer === 'FACT').length;
   if (phase === 'board' && open) return { right: Math.min(RIGHT, good(topics[topic].choices)), final: null };
   if (phase !== 'bonus') return null;
-  const final = open && picks.length === 1 ? (good(topics[topic].bonus.choices) ? 'right' : 'wrong') : null;
+  const final = open ? (good(topics[topic].bonus.choices) ? 'right' : 'wrong') : null;
   return { right: right ?? 0, final };
 }
 

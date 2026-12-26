@@ -3,7 +3,7 @@ import { BIGGEST_AMOUNT, BIGGEST_SCORE, FEWEST, LONGEST_NAME, MOST, STEPS_BACK }
 const signed = (points) => (points > 0 ? `+${points}` : `−${-points}`);
 
 export function start() {
-  return { teams: [1, 2, 3].map((number) => ({ name: `TEAM ${number}`, points: 0 })), past: [], asking: false };
+  return { teams: [1, 2, 3].map((number) => ({ id: number, name: `TEAM ${number}`, points: 0 })), awards: [], past: [], asking: false };
 }
 
 export function cleanName(text) {
@@ -23,6 +23,8 @@ export function sharePoints(count, team, isRight, amount) {
   return Array.from({ length: count }, (_, i) => (isRight ? (i === team ? amount : 0) : (i === team ? 0 : share)));
 }
 
+const newId = ({ teams, past }) => Math.max(...[teams, ...past.map((step) => step.teams)].flat().map(({ id }) => id)) + 1;
+
 function read(state, id) {
   const [verb, place, ...rest] = id.split(':');
   const i = Number(place);
@@ -33,12 +35,13 @@ function read(state, id) {
     return name && name !== team.name ? { verb, i, name, label: `Rename ${team.name} to ${name}` } : null;
   }
   if (!['add', 'take', 'win', 'lose'].includes(verb)) return null;
-  const amount = readAmount(rest.join(':'));
+  const isAward = verb === 'win' || verb === 'lose';
+  const amount = readAmount(isAward ? rest[0] : rest.join(':'));
   if (!amount) return null;
-  if (verb === 'win' || verb === 'lose') {
+  if (isAward) {
     const changes = sharePoints(state.teams.length, i, verb === 'win', amount);
     if (state.teams.some(({ points }, at) => Math.abs(points + changes[at]) > BIGGEST_SCORE)) return null;
-    return { verb, i, changes, label: verb === 'win' ? `${team.name} was right: ${amount}` : `${team.name} was wrong: the other teams share ${amount}` };
+    return { verb, i, changes, key: rest.slice(1).join(':'), label: verb === 'win' ? `${team.name} was right: ${amount}` : `${team.name} was wrong: the other teams share ${amount}` };
   }
   const change = verb === 'add' ? amount : -amount;
   if (Math.abs(team.points + change) > BIGGEST_SCORE) return null;
@@ -66,28 +69,32 @@ export function createRules() {
   }
 
   function act(state, id) {
-    const step = (teams, what) => ({
+    const step = (teams, what, awards = state.awards) => ({
       teams,
-      past: [...state.past, { teams: state.teams, what }].slice(-STEPS_BACK),
+      awards: awards.slice(-STEPS_BACK),
+      past: [...state.past, { teams: state.teams, awards: state.awards, what }].slice(-STEPS_BACK),
       asking: false,
     });
-    if (id === 'fresh') return step(start().teams, 'restart all games');
+    if (id === 'fresh') return step(start().teams, 'restart all games', []);
     if (id === 'reset') return { ...state, asking: true };
     if (id === 'reset-no') return { ...state, asking: false };
     if (id === 'reset-yes' || id === 'reset-all') return step(state.teams.map((team) => ({ ...team, points: 0 })), 'reset all points');
-    if (id === 'undo') return { teams: state.past.at(-1).teams, past: state.past.slice(0, -1), asking: false };
+    if (id === 'undo') {
+      const { teams, awards } = state.past.at(-1);
+      return { teams, awards: awards ?? [], past: state.past.slice(0, -1), asking: false };
+    }
     if (id === 'more') {
       const names = state.teams.map(({ name }) => name);
       let number = state.teams.length + 1;
       while (names.includes(`TEAM ${number}`)) number += 1;
-      return step([...state.teams, { name: `TEAM ${number}`, points: 0 }], `add TEAM ${number}`);
+      return step([...state.teams, { id: newId(state), name: `TEAM ${number}`, points: 0 }], `add TEAM ${number}`);
     }
     if (id.startsWith('drop:')) {
       const gone = Number(id.slice(5));
       return step(state.teams.filter((_, i) => i !== gone), `remove ${state.teams[gone].name}`);
     }
-    const { i, name, change, changes, label } = read(state, id);
-    if (changes) return step(state.teams.map((other, at) => ({ ...other, points: other.points + changes[at] })), label);
+    const { verb, i, name, change, changes, key, label } = read(state, id);
+    if (changes) return step(state.teams.map((other, at) => ({ ...other, points: other.points + changes[at] })), label, key ? [...state.awards, { key, team: state.teams[i].id, right: verb === 'win' }] : state.awards);
     const team = state.teams[i];
     const next = name ? { ...team, name } : { ...team, points: team.points + change };
     return step(state.teams.map((other, at) => (at === i ? next : other)), name ? `rename ${team.name}` : `${team.name} ${signed(change)}`);

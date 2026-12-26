@@ -65,6 +65,7 @@ export function mountGame({ name, rules, view, sound }) {
     actions: () => runner.actions(),
     act: (id) => change(id, () => runner.act(id)),
     undo: () => change('undo', () => runner.undo()),
+    back: (state) => change('undo', () => runner.back(state)),
     restart: () => change('restart', () => runner.restart()),
   };
   const forward = () => {

@@ -10,8 +10,8 @@ export function createDesk({ send, now = () => performance.now(), quiet = QUIET,
     get busy() {
       return busy;
     },
-    async press(command, rev) {
-      if (busy || (command.type === kind && now() - last < quiet)) return { ok: false, reason: 'double' };
+    async press(command, rev, { isSure = false } = {}) {
+      if (busy || (!isSure && command.type === kind && now() - last < quiet)) return { ok: false, reason: 'double' };
       busy = true;
       last = now();
       kind = command.type;

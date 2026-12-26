@@ -5,6 +5,7 @@ import { drawFace } from '../game/round-1-face.js';
 import { LEVELS, LIMITS as WORD_WAR, MIXES, USUAL_LEVELS, hasSameLetters, mixLetters } from '../game/round-2-content.js';
 import { LIMITS as FINAL } from '../game/round-3-content.js';
 import { LIMITS as TOP_10 } from '../game/top-10-content.js';
+import { wordShape } from '../game/word-shapes.js';
 import { createFields, make } from './setup-parts.js';
 
 const SIDE = 1_000;
@@ -155,10 +156,12 @@ function drawChoices(choices, group, fields, { most = FINAL.choice, noun = 'Choi
         mark();
         tell();
         fields.solved('', node);
-      } }, answer);
+      } }, wordShape(answer));
+      node.dataset.answer = answer;
+      node.setAttribute('aria-label', answer);
       calls.append(node);
     });
-    const mark = () => [...calls.children].forEach((node) => node.setAttribute('aria-pressed', String(node.textContent === choice.answer)));
+    const mark = () => [...calls.children].forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.answer === choice.answer)));
     mark();
     row.append(calls);
     return row;

@@ -3,6 +3,7 @@ import { amountWon, createJackpot } from './jackpot-rules.js';
 import { createJackpotScene } from './jackpot-scene.js';
 import { mountGame } from './kit.js';
 import { loadQuestions } from './load-questions.js';
+import { jackpotPlay } from './plays.js';
 import { lastGame, playerNow, readResult } from './results.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -78,6 +79,7 @@ await load();
 scene?.resize(innerWidth, innerHeight, devicePixelRatio);
 scene?.warm([{ view: 'won', game: 'four', right: 1, final: null }, { view: 'ladder', game: 'ten', right: 1 }, { view: 'logo' }].map(faceOf));
 const game = mountGame({ name: 'jackpot', rules: createJackpot(() => content, { resultOf: readResult, last: lastGame, player: playerNow }), view });
+game.play = () => jackpotPlay(game.state, readResult(game.state.game ?? lastGame() ?? 'four'));
 game.refresh = async () => {
   await load();
   view(document.getElementById('board'), game.state, { before: null, cause: 'open' });

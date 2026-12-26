@@ -22,7 +22,7 @@ function play() {
 }
 
 test('starts with 3 teams at 0', () => {
-  assert.deepEqual(start().teams, [1, 2, 3].map((number) => ({ name: `TEAM ${number}`, points: 0 })));
+  assert.deepEqual(start().teams, [1, 2, 3].map((number) => ({ id: number, name: `TEAM ${number}`, points: 0 })));
 });
 
 test('every amount can be added and taken away, below zero too', () => {

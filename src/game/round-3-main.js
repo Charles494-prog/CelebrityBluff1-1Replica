@@ -1,6 +1,7 @@
 import { wordShape } from './word-shapes.js';
 import { mountGame, playSound } from './kit.js';
 import { loadQuestions } from './load-questions.js';
+import { fourPlay } from './plays.js';
 import { finalFour } from './round-3-content.js';
 import { FACT, TOPICS } from './round-3-data.js';
 import { fit, fitAll, isTall, unit } from './round-3-fit.js';
@@ -197,6 +198,8 @@ topics = await loadQuestions('round-3', finalFour, topics);
 const game = mountGame({ name: 'round-3', rules, view, sound });
 
 game.answer = () => (game.state.phase === 'intro' ? choicesOf(game.state)[game.state.step].answer : '');
+
+game.play = () => fourPlay(game.state, topics);
 
 game.refresh = async () => {
   topics = await loadQuestions('round-3', finalFour, topics);

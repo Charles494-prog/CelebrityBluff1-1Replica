@@ -68,6 +68,8 @@ test('the games count the right answers themselves', () => {
   assert.equal(four.act('bonus'), false);
   press(four, 'topics', 'topic-0', 'question', ...Array(7).fill('next'), 'pick-0', 'pick-2', 'pick-4', 'pick-5', 'open', 'bonus', 'pick-3', 'open');
   assert.deepEqual(resultOf(four.state, TOPICS), { right: 4, final: 'right' });
+  assert.deepEqual(resultOf({ ...four.state, picks: [] }, TOPICS), { right: 4, final: 'wrong' });
+  assert.deepEqual(resultOf({ ...four.state, picks: [], open: false }, TOPICS), { right: 4, final: null });
   assert.ok(rules.isValid(four.state));
   const ten = createTopTen(() => [{ text: 'a', answer: 'FACT' }, { text: 'b', answer: 'BLUFF' }]);
   const runner = createRunner(ten);

@@ -39,3 +39,13 @@ test('restarting all games gives 3 teams at 0, and undo brings the points back',
   assert.ok(scores.run('undo'));
   assert.deepEqual([scores.state.teams.length, scores.state.teams[0].points, scores.state.teams[1].name], [4, 500, 'BIDA']);
 });
+
+test('points saved by the version before are kept', () => {
+  const old = JSON.stringify({ teams: [{ name: 'A', points: 5 }, { name: 'B', points: 7 }], past: [], asking: false });
+  const scores = createScores({ storage: memory(old), onScreen: () => null });
+  assert.deepEqual(scores.state.teams, [{ name: 'A', points: 5 }, { name: 'B', points: 7 }]);
+  assert.ok(scores.run('win:1:10:card') && scores.run('more'));
+  assert.deepEqual([scores.awardOf('card'), scores.idOf(2)], [{ key: 'card', team: 2, right: true }, 3]);
+  assert.ok(scores.run('undo') && scores.run('undo'));
+  assert.equal(scores.awardOf('card'), null);
+});

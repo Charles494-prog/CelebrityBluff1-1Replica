@@ -2,6 +2,7 @@ import { wordShape } from './word-shapes.js';
 import { mountGame } from './kit.js';
 import { inTime, loadQuestions } from './load-questions.js';
 import { fit, fitAll, isTall, unit } from './round-3-fit.js';
+import { tenPlay } from './plays.js';
 import { saveResult } from './results.js';
 import { SAMPLE, filled, top10 } from './top-10-content.js';
 import { createTopTen } from './top-10-rules.js';
@@ -84,6 +85,7 @@ const game = mountGame({
 const isOnStatement = () => game.state.begun && (!rules.isReview(game.state) || game.state.opened);
 game.answer = () => (isOnStatement() ? statements[game.state.at].answer : '');
 game.note = () => (isOnStatement() ? `Statement ${game.state.at + 1} of ${statements.length}: ${statements[game.state.at].text}` : '');
+game.play = () => tenPlay(game.state, statements);
 game.refresh = async () => {
   const count = statements.length;
   await load();

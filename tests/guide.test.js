@@ -1,0 +1,405 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TOPICS } from '../src/game/round-3-data.js';
+import { lostStep, nextChoice } from '../src/show/guide.js';
+import { createShow } from './guide-show.js';
+
+const keys = (show, count) => Array.from({ length: count }, () => {
+  const { key } = show.step();
+  show.main();
+  return key;
+});
+const pressIn = (list, label) => list.find((one) => one.label.startsWith(label));
+
+function toRound1(show) {
+  keys(show, 7);
+  return show;
+}
+
+function playSquare(show, square, team, { call = 'FACT', verdict = 'right' } = {}) {
+  show.press(show.step().choices[square]);
+  show.press(show.step().body[0].choices[team]);
+  keys(show, 3);
+  show.press(show.step().calls.find(({ word }) => word === call));
+  show.main();
+  show.press(show.step().judges.find(({ kind }) => kind === verdict));
+  assert.equal(show.step().key, 'given');
+  show.main();
+  assert.equal(show.step().key, 'board');
+  show.main();
+}
+
+function playRound1(show, verdicts = [['right', 'wrong', 'wrong'], ['right', 'right', 'wrong']]) {
+  verdicts.forEach((set, i) => {
+    keys(show, 4);
+    set.forEach((verdict, team) => playSquare(show, team, team, { verdict }));
+    if (!i) show.main();
+  });
+}
+
+const phones = (more = {}) => ({
+  mode: 'phones', seconds: 5, code: 'K7MP4X', address: '192.0.2.20:4180/buzz', link: 'http://192.0.2.20:4180/buzzer.html#j=K7MP4X',
+  phase: 'locked', away: false, up: false, word: 0, turn: 3, first: null, winner: null, left: 0, late: false,
+  teams: [{ id: 'team-1', name: 'TEAM 1', phone: 'on', asked: false, locked: false }, { id: 'team-2', name: 'TEAM 2', phone: 'on', asked: false, locked: false }],
+  ...more,
+});
+
+function toWar(options) {
+  const show = createShow({ names: ['TEAM 1', 'TEAM 2'], ...options });
+  show.press({ command: { type: 'page', page: 'word-war' } });
+  return show;
+}
+
+test('the opening is led by one big button at a time', () => {
+  const show = createShow();
+  assert.deepEqual(keys(show, 7), ['start', 'teams', 'welcome', 'players', 'bluffers', 'ready', 'fact-or-bluff-intro']);
+  assert.equal(show.step().key, 'squares');
+});
+
+test('the first step says when the sound is off', () => {
+  const show = createShow();
+  show.show.sound = false;
+  assert.ok(show.step().body[0].rows.some(({ text }) => text === 'Sound is off'));
+});
+
+test('Bluffers / Gangnamamam’s is the name of the group, and the players have the typed names', () => {
+  const show = createShow({ names: ['Mga Anak ni Inang', 'B', 'C'] });
+  keys(show, 3);
+  assert.match(show.step().say, /welcome Mga Anak ni Inang!/);
+  show.main();
+  assert.match(show.step().say, /our Bluffers \/ Gangnamamam’s!/);
+  assert.match(show.step().hint, /by their own name/);
+});
+
+test('no team is chosen for the host, and the question waits for one', () => {
+  const show = toRound1(createShow());
+  keys(show, 4);
+  assert.equal(show.step().key, 'pick');
+  show.press(show.step().choices[1]);
+  const step = show.step();
+  assert.equal(step.key, 'who');
+  assert.ok(step.body[0].choices.every(({ on }) => !on));
+  assert.equal(step.main.off, true);
+  assert.equal(step.main.label, 'Choose a team first');
+  assert.throws(() => show.main());
+  show.press(step.body[0].choices[2]);
+  assert.equal(show.step().main.label, 'Show the question');
+  assert.match(show.step().say, /TEAM 3, choose one Bluffer/);
+});
+
+test('one square has a step for every part of the script', () => {
+  const show = toRound1(createShow());
+  keys(show, 4);
+  show.press(show.step().choices[1]);
+  show.press(show.step().body[0].choices[0]);
+  show.main();
+  assert.equal(show.step().key, 'question');
+  assert.equal(show.step().secret.text, 'NGIPIN');
+  assert.match(show.step().say, /25,600/);
+  show.main();
+  assert.equal(show.step().key, 'answers');
+  show.main();
+  assert.equal(show.step().key, 'call');
+  assert.deepEqual(show.step().calls.map(({ word }) => word), ['FACT', 'BLUFF']);
+  assert.equal(show.step().main, null);
+  show.press(show.step().calls[1]);
+  assert.equal(show.step().title, 'TEAM 1 says BLUFF');
+  show.main();
+  const { judges } = show.step();
+  assert.deepEqual(judges.map(({ small }) => small), ['TEAM 1 gets 20', 'The others get 10 each']);
+  show.press(judges[1]);
+  assert.deepEqual(show.points, [0, 10, 10]);
+  assert.equal(show.step().title, 'The others get 10 each');
+  assert.equal(show.step().main.label, 'Show the Scoreboard');
+  show.main();
+  assert.equal(show.step().main.label, 'Next square');
+  show.main();
+  assert.equal(show.step().choices[1].off, true);
+  assert.equal(show.step().at, 'Square 2 of 3');
+});
+
+test('a team that played is off until the next set', () => {
+  const show = toRound1(createShow());
+  keys(show, 4);
+  playSquare(show, 0, 0);
+  show.press(show.step().choices[1]);
+  const [one, two] = show.step().body[0].choices;
+  assert.equal(one.off, true);
+  assert.equal(one.side, 'Played');
+  assert.equal(two.off, false);
+});
+
+test('the last team leaves after both sets, with a question first', () => {
+  const show = toRound1(createShow());
+  playRound1(show);
+  const step = show.step();
+  assert.equal(step.key, 'out');
+  assert.match(step.main.label, /^Eliminate TEAM \d…$/);
+  assert.ok(step.main.ask.title);
+  show.main();
+  assert.equal(show.step().key, 'round-1-end');
+  assert.equal(show.stage().teams.length, 2);
+  show.main();
+  show.main();
+  assert.equal(show.step().key, 'rules');
+});
+
+test('a tie in last place asks the host which team leaves', () => {
+  const show = toRound1(createShow());
+  playRound1(show, [['right', 'wrong', 'wrong'], ['right', 'wrong', 'wrong']]);
+  const step = show.step();
+  assert.equal(step.key, 'out');
+  const last = show.points.filter((points) => points === Math.min(...show.points)).length;
+  if (last > 1) assert.equal(step.choices.length, last);
+  else assert.equal(step.choices.length, 0);
+});
+
+test('the rules for raised hands say that the first team can try again', () => {
+  const step = toWar().step();
+  assert.equal(step.key, 'rules');
+  assert.match(step.say, /hand up answers.*other team may answer.*first team can try again/);
+});
+
+test('with raised hands no player code is on any step', () => {
+  const show = toWar();
+  const seen = [];
+  for (let i = 0; i < 3; i += 1) {
+    seen.push(JSON.stringify(show.step()));
+    show.main();
+  }
+  seen.push(JSON.stringify(show.step()));
+  assert.ok(seen.every((text) => !/"type":"code"|buzzers/.test(text)));
+  assert.equal(show.step().key, 'got');
+});
+
+test('Word War: skipping the Scoreboard goes to the winner when nobody can catch up', () => {
+  const show = toWar();
+  for (const last of ['next-word', 'winner']) {
+    keys(show, 3);
+    show.press(show.step().choices[0]);
+    assert.equal(show.step().key, 'word-given');
+    show.press(pressIn(show.step().more, 'Skip the Scoreboard'));
+    assert.equal(show.step().key, last);
+  }
+  show.main();
+  assert.equal(show.step().key, 'choose');
+  show.press(pressIn(show.step().more, 'Back to the winner'));
+  assert.equal(show.step().key, 'winner');
+});
+
+test('Word War with raised hands: points, Scoreboard, next word, early winner, Round 3 at 0', () => {
+  const show = toWar();
+  const word = (team) => {
+    keys(show, 3);
+    show.press(show.step().choices[team]);
+    assert.equal(show.step().key, 'word-given');
+    show.main();
+  };
+  word(0);
+  assert.equal(show.step().main.label, 'Next word');
+  show.main();
+  assert.equal(show.step().key, 'next-word');
+  word(0);
+  assert.equal(show.step().main.label, 'See the winner');
+  show.main();
+  const winner = show.step();
+  assert.equal(winner.title, 'TEAM 1 wins Word War!');
+  assert.ok(pressIn(winner.more, 'Play the next word anyway'));
+  show.main();
+  assert.equal(show.step().title, 'Which game does TEAM 1 choose?');
+  assert.deepEqual(show.points, [120, 0]);
+  show.press(show.step().choices[1]);
+  assert.deepEqual(show.points, [0, 0]);
+});
+
+test('Nobody got it, and a tie plays a backup word', () => {
+  const show = toWar();
+  for (let i = 0; i < 3; i += 1) {
+    keys(show, 3);
+    show.press(pressIn(show.step().more, 'Nobody'));
+    assert.equal(show.step().title, 'Nobody got this word');
+    assert.ok(pressIn(show.step().more, 'A team got it after all'));
+    keys(show, 2);
+  }
+  assert.equal(show.step().title, 'A backup word decides');
+  assert.match(show.step().main.small, /backup word/);
+});
+
+test('Phone buzzers: the code is a step on the host’s phone, and it waits for both teams', () => {
+  const show = toWar({ buzzer: phones({ teams: [phones().teams[0], { ...phones().teams[1], phone: 'none' }] }) });
+  const step = show.step();
+  assert.equal(step.key, 'connect');
+  assert.ok(step.body.some(({ type }) => type === 'code'));
+  assert.equal(step.main.label, 'Waiting for TEAM 2…');
+  assert.equal(step.main.off, true);
+  assert.equal(pressIn(step.more, 'Raise hands').buzz, 'mode:hands');
+  show.show.buzzer = phones();
+  show.main();
+  assert.equal(show.step().key, 'rules-buzz');
+  assert.match(show.step().say, /5 seconds.*other team can buzz.*first team can buzz again/);
+});
+
+test('a buzz asks only for Right or Wrong, with the team that buzzed', () => {
+  const show = toWar({ buzzer: phones() });
+  keys(show, 3);
+  show.show.buzzer = phones({ up: true, phase: 'open' });
+  assert.equal(show.step().key, 'buzz-open');
+  show.show.buzzer = phones({ up: true, phase: 'answer', first: 'team-2', left: 4_000 });
+  const step = show.step();
+  assert.equal(step.title, 'TEAM 2 buzzed first!');
+  assert.deepEqual(step.judges.map(({ buzz, small }) => [buzz, small]), [['right', 'TEAM 2 gets 50'], ['wrong', 'TEAM 1 may buzz']]);
+  assert.equal(step.main, null);
+});
+
+test('after a wrong answer the other team can buzz, then the first one again', () => {
+  const show = toWar({ buzzer: phones() });
+  keys(show, 3);
+  const [one, two] = phones().teams;
+  show.show.buzzer = phones({ up: true, phase: 'open', teams: [{ ...one, locked: true }, two] });
+  assert.equal(show.step().title, 'Now TEAM 2 can buzz');
+  assert.match(show.step().hint, /TEAM 1 can buzz again/);
+  show.show.buzzer = phones({ up: true, phase: 'open', teams: [one, { ...two, locked: true }] });
+  assert.equal(show.step().title, 'Now TEAM 1 can buzz');
+});
+
+test('a phone that drops during a word: the code, or a raised hand', () => {
+  const show = toWar({ buzzer: phones() });
+  keys(show, 3);
+  const [one, two] = phones().teams;
+  show.show.buzzer = phones({ up: true, phase: 'open', teams: [one, { ...two, phone: 'away' }] });
+  const step = show.step();
+  assert.equal(step.body[0].rows[1].button.open, 'buzzers');
+  assert.equal(pressIn(step.more, 'TEAM 2 raised a hand').buzz, 'give:team-2');
+});
+
+test('switching to raised hands works in the middle of a word', () => {
+  const show = toWar({ buzzer: phones() });
+  keys(show, 3);
+  show.show.buzzer = phones({ mode: 'hands' });
+  assert.equal(show.step().key, 'hands');
+});
+
+test('Top 10: timer, ten answers, right ones first, then the prize ladder', () => {
+  const show = createShow();
+  show.press({ command: { type: 'page', page: 'top-10' } });
+  assert.equal(show.step().key, 'ten-start');
+  show.main();
+  for (let i = 0; i < 10; i += 1) {
+    assert.equal(show.step().at, `Statement ${i + 1} of 10`);
+    show.press(show.step().calls[0]);
+  }
+  const marks = [];
+  while (show.step().key !== 'ten-end') {
+    marks.push(show.step().main.small);
+    show.main();
+    assert.equal(show.step().key, 'ten-open');
+    show.main();
+  }
+  assert.deepEqual(marks, [...Array(5).fill('They got it right'), ...Array(5).fill('They got it wrong')]);
+  assert.match(show.step().title, /got 5 of 10/);
+  assert.equal(show.step().main.command.page, 'jackpot');
+});
+
+function toReveal(picks) {
+  const show = createShow();
+  show.press({ command: { type: 'page', page: 'final-four' } });
+  assert.equal(show.step().main.off, true);
+  show.press(show.step().body[0].choices[1]);
+  keys(show, 2);
+  assert.match(show.step().say, /Nurse/);
+  keys(show, 6);
+  assert.equal(show.step().key, 'four-pick');
+  picks.forEach((i) => show.press(show.step().body[0].choices[i]));
+  return show;
+}
+
+test('Final Four with 4 of 4: three picks, a bluff that was not picked, then the last pick', () => {
+  const show = toReveal([1, 3, 4, 5]);
+  assert.equal(show.step().key, 'four-opinions');
+  show.main();
+  assert.equal(show.step().key, 'four-last');
+  show.press(show.step().body[0].choices[5]);
+  show.press(show.step().body[0].choices[5]);
+  assert.equal(show.step().key, 'four-last');
+  show.main();
+  const order = [];
+  while (show.step().key === 'four-reveal') {
+    order.push(show.step().main.label);
+    show.main();
+  }
+  assert.deepEqual(order, ['Copywriter', 'Call Center Agent', 'Fastfood Worker', 'Nurse', 'IT Specialist'].map((name) => `Reveal “${name}”`));
+  assert.equal(show.step().title, 'All 4 are right!');
+  show.main();
+  keys(show, 2);
+  show.press(pressIn(show.step().more, 'Light up all'));
+  const away = show.step();
+  assert.deepEqual(away.choices.map(({ label, small }) => [label, small]), [['Go away', 'They leave with P800.'], ['All the way', 'One last question. Right: P1,500. Wrong: only P400.']]);
+  show.press(away.choices[1]);
+  show.main();
+  assert.equal(show.step().key, 'bonus-pick');
+  assert.equal(show.step().main.off, true);
+  show.press(show.step().body[0].choices[0]);
+  show.main();
+  const last = [];
+  while (show.step().key === 'four-reveal') {
+    last.push(show.step().main.small);
+    show.main();
+  }
+  assert.deepEqual(last, ['Not picked. It is a BLUFF.', 'Not picked. It is a BLUFF.', 'Picked. It is a FACT.']);
+  show.main();
+  assert.equal(show.step().title, 'They were right!');
+  show.main();
+  assert.match(show.step().title, /P1,500/);
+  show.main();
+  assert.equal(show.step().key, 'end');
+});
+
+test('Final Four with a wrong pick: the right picks come first, and no all the way', () => {
+  const show = toReveal([0, 1, 3, 4]);
+  keys(show, 2);
+  const order = [];
+  while (show.step().key === 'four-reveal') {
+    order.push(show.step().main.small);
+    show.main();
+  }
+  assert.deepEqual(order, ['Picked. It is a FACT.', 'Picked. It is a FACT.', 'Picked. It is a FACT.', 'Picked. It is a BLUFF.']);
+  assert.match(show.step().title, /got 3 of 4/);
+  assert.ok(!show.step().more.some(({ label }) => /question/.test(label)));
+  show.main();
+  keys(show, 2);
+  assert.ok(!show.step().choices.length);
+});
+
+test('the suggestion always ends, whatever the host reveals first', () => {
+  TOPICS.forEach(({ choices }) => {
+    const board = choices.map(({ text, answer }) => ({ text, truth: answer, picked: answer === 'FACT', shown: false }));
+    board[board.findIndex(({ picked }) => !picked)].shown = true;
+    let turns = 0;
+    for (let next = nextChoice({ choices: board }); next; next = nextChoice({ choices: board })) {
+      board[next.i].shown = true;
+      turns += 1;
+    }
+    assert.equal(turns, 4);
+  });
+});
+
+test('every step has a place, a title, and a button or a reason', () => {
+  const show = toRound1(createShow());
+  playRound1(show);
+  const step = show.step();
+  assert.ok(step.part && step.title && (step.main || step.choices.length));
+  const lost = lostStep(step, true);
+  assert.equal(lost.part, step.part);
+  assert.equal(lost.main.off, true);
+  assert.equal(lostStep(step, false).title, 'The big screen is not open');
+});
+
+test('the Celebrity Bluff screen in the middle of the show leads back or on', () => {
+  const show = toRound1(createShow());
+  show.press({ command: { type: 'page', page: 'main-intro' } });
+  assert.equal(show.step().main.command.page, 'fact-or-bluff');
+  const next = createShow();
+  next.press({ command: { type: 'page', page: 'word-war-intro' } });
+  next.press({ command: { type: 'page', page: 'main-intro' } });
+  assert.equal(next.step().main.command.page, 'word-war');
+});

@@ -34,10 +34,10 @@ function locate(root, path) {
   return real;
 }
 
-export function controllerFiles(root) {
-  const page = locate(root, '/controller.html');
+export function pageFiles(root, name) {
+  const page = locate(root, name);
   if (!page) return new Set();
-  const files = new Set(['/controller.html']);
+  const files = new Set([name]);
   const linked = [...readFileSync(page, 'utf8').matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((found) => found[1]);
   linked.forEach((path) => {
     files.add(path);
@@ -46,6 +46,9 @@ export function controllerFiles(root) {
   });
   return files;
 }
+
+export const controllerFiles = (root) => pageFiles(root, '/controller.html');
+export const buzzerFiles = (root) => pageFiles(root, '/buzzer.html');
 
 function readRange(header, size) {
   const found = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');

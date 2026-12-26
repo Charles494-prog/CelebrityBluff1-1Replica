@@ -1,0 +1,57 @@
+name: Windows download test
+on:
+  workflow_dispatch:
+  push:
+    branches: ['windows-check/**']
+permissions:
+  contents: read
+concurrency:
+  group: windows-download-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the build tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Make the zip, or take the one in windows-test/download
+        run: node windows-test/make-zip.mjs download
+      - uses: actions/upload-artifact@v4
+        with:
+          name: student-download
+          path: download
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    needs: zip
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: windows-test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: student-download
+          path: download
+      - name: Install, start, update and stop the game like a student
+        timeout-minutes: 20
+        run: node windows-test/run.mjs download evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-evidence
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 14

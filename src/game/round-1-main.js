@@ -4,7 +4,10 @@ import { inTime, loadQuestions } from './load-questions.js';
 import { round1 } from './round-1-content.js';
 import { BOARDS, CARD_BACK, CARD_FACE, OVAL, SOUNDS } from './round-1-data.js';
 import { drawFace } from './round-1-face.js';
+import { squarePlay } from './plays.js';
+import { groupOf, keyOf } from './round-1-groups.js';
 import { createRules } from './round-1-rules.js';
+import { createReader } from './scoreboard-saved.js';
 import { wordShape } from './word-shapes.js';
 
 let boards = BOARDS;
@@ -112,13 +115,20 @@ boards = await loadQuestions('round-1', round1, boards);
 loadPictures();
 await inTime(document.fonts.load("1em 'Anton'"));
 
-const rules = createRules(() => boards);
+const scores = createReader(localStorage);
+const rules = createRules(() => boards, scores);
 const game = mountGame({ name: 'round-1', rules, view, sound });
 
 game.worth = () => {
-  const { board, card, step } = game.state;
-  return ['call', 'answer'].includes(step) ? { key: `${board}-${card}`, amount: boards[board].cards[card].points, left: 0 } : null;
+  const { board, card, step, used } = game.state;
+  if (!['call', 'answer'].includes(step)) return null;
+  const { cards } = boards[board];
+  const isSetOver = used.length === cards.length - 1;
+  const next = !isSetOver ? 'square' : board < boards.length - 1 ? 'set' : 'end';
+  return { key: keyOf(game.state), amount: cards[card].points, left: 0, next, team: groupOf(game.state, scores()).team };
 };
+game.play = () => squarePlay(game.state, boards);
+game.group = () => groupOf(game.state, scores());
 game.refresh = async () => {
   const sets = boards.length;
   boards = await loadQuestions('round-1', round1, boards);

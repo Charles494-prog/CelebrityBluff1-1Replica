@@ -25,7 +25,7 @@ export const TOPICS = [
   },
   {
     name: 'GUSTO KO DYAN',
-    question: 'Ayon sa artikulo ng digido.ph Alin sa mga sumusunod ang unang apat na in-demand job opportunities sa pilipinas nitong nakalipas na 2024?',
+    question: 'Ayon sa artikulo ng digido.ph, alin sa mga sumusunod ang unang apat na in-demand job opportunities sa Pilipinas nitong nakalipas na 2024?',
     choices: [
       { text: 'Nurse', answer: BLUFF },
       { text: 'Copywriter', answer: FACT },

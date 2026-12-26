@@ -3,55 +3,50 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#060a1c" />
+    <meta name="theme-color" content="#0a0e20" />
     <meta name="format-detection" content="telephone=no" />
     <title>Celebrity Bluff: controller</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/src/game/game.css" />
-    <link rel="stylesheet" href="/src/show/controller.css" />
+    <link rel="stylesheet" href="/src/show/guide.css" />
   </head>
   <body>
-    <main id="door">
+    <main id="door" class="door">
       <h1 id="door-title">Connecting…</h1>
       <p id="door-text"></p>
       <button id="door-again" type="button" hidden>Try again</button>
     </main>
 
-    <div id="desk" data-tab="live" hidden>
-      <header>
-        <div class="now">
-          <p id="playing"></p>
+    <div id="desk" hidden>
+      <main id="step" class="phone">
+        <div class="top"><p><strong id="part"></strong> <span id="at"></span></p><p class="net" role="status"></p></div>
+        <div class="head"><h1 id="title" aria-live="polite"></h1><p id="hint" class="hint"></p></div>
+        <div id="alerts" role="status"></div>
+        <div id="clock"></div>
+        <div id="body" class="body"></div>
+        <div id="dock" class="dock">
+          <p id="note" role="status"></p>
+          <div id="act" class="act"></div>
+          <div class="foot">
+            <button id="undo" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4" /></svg>Undo</button>
+            <button id="more" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.500" /><rect x="14" y="4" width="6" height="6" rx="1.500" /><rect x="4" y="14" width="6" height="6" rx="1.500" /><rect x="14" y="14" width="6" height="6" rx="1.500" /></svg>Everything else</button>
+          </div>
         </div>
-        <p id="status"><span></span><b id="status-text"></b></p>
-      </header>
-      <div id="alerts" role="status"></div>
-      <section id="setup" aria-label="Set up questions"></section>
-      <section id="timer" aria-label="Timer"></section>
-      <main id="live" aria-label="Controls for this page"></main>
-      <section id="scenes" aria-label="Switch the big screen">
-        <h2>Scenes</h2>
-        <div id="pages"></div>
-        <div id="all"></div>
-        <div id="more"></div>
-      </section>
-      <section id="scores" aria-label="Scores"></section>
-      <nav id="modes" aria-label="Work">
-        <button type="button" data-open="live">Show</button>
-        <button type="button" data-open="scenes">Scenes</button>
-        <button type="button" data-open="scores">Scores</button>
-        <button type="button" data-open="setup">Questions</button>
-      </nav>
-      <p id="note" role="status"></p>
-      <footer>
-        <div id="tools"></div>
-        <nav id="tabs" aria-label="Sections">
-          <button type="button" data-open="live">Show</button>
-          <button type="button" data-open="scenes">Scenes</button>
-          <button type="button" data-open="scores">Scores</button>
-          <button type="button" data-open="setup">Questions</button>
-        </nav>
-      </footer>
+      </main>
+      <main id="sheet" class="phone sheet" hidden>
+        <p class="net" role="status"></p>
+        <header><h1 id="sheet-title" tabindex="-1"></h1><button id="sheet-back" type="button">Back</button></header>
+        <div id="sheet-body" class="body"></div>
+        <section id="setup" aria-label="Questions and prizes" hidden></section>
+      </main>
     </div>
-    <script type="module" src="/src/show/controller-main.js"></script>
+    <dialog id="ask" class="ask" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text">
+      <h1 id="ask-title"></h1>
+      <p id="ask-text"></p>
+      <div>
+        <button id="ask-yes" class="do" type="button"></button>
+        <button id="ask-no" class="no" type="button">Cancel</button>
+      </div>
+    </dialog>
+    <script type="module" src="/src/show/guide-main.js"></script>
   </body>
 </html>

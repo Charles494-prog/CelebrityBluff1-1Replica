@@ -8,7 +8,7 @@ export const PAGES = [
   { id: 'top-10', round: 'Top 10', isFinal: true, label: 'Top 10 game', kind: 'game', file: 'game-top-10.html', next: ['jackpot'] },
   { id: 'final-four-intro', round: 'Final Four', isFinal: true, label: 'Intro to Final Four', kind: 'intro', file: 'round-3-final-four.html' },
   { id: 'final-four', round: 'Final Four', isFinal: true, label: 'Final Four game', kind: 'game', file: 'game-round-3.html' },
-  { id: 'jackpot', round: 'Jackpot and scores', label: 'Jackpot', kind: 'game', file: 'game-jackpot.html', next: ['final-four', 'top-10', 'scoreboard'] },
+  { id: 'jackpot', round: 'Jackpot and scores', label: 'Jackpot', kind: 'game', file: 'game-jackpot.html', next: ['final-four', 'top-10'] },
   {
     id: 'scoreboard',
     round: 'Jackpot and scores',
@@ -16,6 +16,7 @@ export const PAGES = [
     kind: 'game',
     file: 'game-scoreboard.html',
     ownRestart: true,
+    next: [],
   },
 ];
 
@@ -23,6 +24,8 @@ export const ROUNDS = [...new Set(PAGES.map(({ round }) => round))].map((name) =
 export function nextOf(page, from = null) {
   const isBack = page.id === PAGES[0].id && from;
   const after = isBack ? findPage(from) : page;
+  if (page.id === 'scoreboard') return [from ?? PAGES[0].id];
+  if (page.id === 'jackpot') return page.next.toSorted((a, b) => (b === from) - (a === from));
   const list = after.next ?? [PAGES[PAGES.indexOf(after) + 1]?.id];
   return list.filter((id) => id && id !== page.id);
 }

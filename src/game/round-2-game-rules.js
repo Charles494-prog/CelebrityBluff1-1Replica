@@ -1,7 +1,8 @@
+import { isRun, newRun } from './runs.js';
 import { isBackup, pointsFor } from './round-2-game-data.js';
 
 const PHASES = ['ready', 'clue', 'scramble', 'answer', 'over'];
-const open = (word) => ({ word, phase: 'ready', step: 0, paused: false });
+const open = (word, run) => ({ run, word, phase: 'ready', step: 0, paused: false });
 
 export function createWordWar(words) {
   const isLast = ({ word, step }) => step === words()[word].scrambles.length - 1;
@@ -14,7 +15,7 @@ export function createWordWar(words) {
   }
 
   const rules = {
-    start: () => open(0),
+    start: () => open(0, newRun()),
 
     actions(state) {
       if (state.phase === 'ready') return [{ id: 'clue', label: `Show clue ${state.word + 1} (${pointsFor(words(), state.word).toLocaleString('en')} points${isBackup(state.word) ? ', backup word' : ''})`, main: true }];
@@ -40,7 +41,7 @@ export function createWordWar(words) {
       if (id === 'pause') return { ...state, paused: true };
       if (id === 'resume') return { ...state, paused: false };
       if (id === 'reveal') return { ...state, phase: 'answer', paused: false };
-      if (id === 'next') return state.word < words().length - 1 ? open(state.word + 1) : { ...open(state.word), phase: 'over' };
+      if (id === 'next') return state.word < words().length - 1 ? open(state.word + 1, state.run) : { ...open(state.word, state.run), phase: 'over' };
       if (id === 'shuffle') {
         const next = { ...state, step: state.step + 1 };
         return isLast(next) ? { ...next, paused: false } : next;
@@ -49,7 +50,7 @@ export function createWordWar(words) {
     },
 
     isValid(saved) {
-      if (!saved || !PHASES.includes(saved.phase) || typeof saved.paused !== 'boolean') return false;
+      if (!isRun(saved?.run) || !PHASES.includes(saved.phase) || typeof saved.paused !== 'boolean') return false;
       const word = Number.isInteger(saved.word) && words()[saved.word];
       if (!word || !Number.isInteger(saved.step) || !word.scrambles[saved.step]) return false;
       if (saved.paused && !canShuffle(saved)) return false;

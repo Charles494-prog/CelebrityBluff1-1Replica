@@ -1,5 +1,7 @@
 import { mountGame } from './kit.js';
 import { inTime, loadQuestions } from './load-questions.js';
+import { raceOf } from '../buzzer/host.js';
+import { wordPlay } from './plays.js';
 import { wordWar } from './round-2-content.js';
 import { createClock } from './round-2-game-clock.js';
 import { CLUE_SOUND, WORDS, dressWord, pointsFor, pointsLeft } from './round-2-game-data.js';
@@ -23,7 +25,7 @@ const REST = 400;
 const ENTER = 450;
 const letters = createLetters(host);
 let clearedAt = -REST;
-const clock = createClock(() => game.act('shuffle'));
+const clock = createClock(() => game.act('shuffle', { auto: true }));
 let held = readHeld();
 let running = false;
 
@@ -133,9 +135,12 @@ const game = mountGame({
 
 game.answer = () => (game.state.phase === 'over' ? '' : words[game.state.word].answer);
 
+game.play = () => wordPlay(seen(game.state), words);
+game.race = () => raceOf(game.state);
+
 game.worth = () => {
-  const { word, phase } = game.state;
-  return phase === 'answer' ? { key: `word-${word}`, amount: pointsFor(words, word), left: pointsLeft(words, word) } : null;
+  const { run, word, phase } = game.state;
+  return phase === 'answer' ? { key: `${run}:word-${word}`, amount: pointsFor(words, word), left: pointsLeft(words, word), next: word < words.length - 1 ? 'word' : 'end' } : null;
 };
 
 game.refresh = async () => {

@@ -52,7 +52,7 @@ test('main actions play every word to the end', () => {
     seen.push(id);
   }
   assert.equal(seen.length, 20);
-  assert.deepEqual(runner.state, { word: 4, phase: 'over', step: 0, paused: false });
+  assert.deepEqual(runner.state, { run: runner.state.run, word: 4, phase: 'over', step: 0, paused: false });
   assert.ok(rules.isValid(runner.state));
   assert.deepEqual(runner.actions(), []);
 });

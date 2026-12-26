@@ -3,18 +3,21 @@ import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { PAGES } from '../src/show/pages.js';
+import { createBuzzer } from './buzzer.js';
 import { PICTURE_SIZE, createStore } from './content.js';
 import { LIFE, RENEW, createCodes } from './codes.js';
-import { controllerFiles, sendFile } from './files.js';
+import { buzzerFiles, controllerFiles, sendFile } from './files.js';
 import { MOST, createGuests, createTries, deviceName } from './guests.js';
-import { COMMANDS, checkConnect, checkController, checkScreen } from './messages.js';
+import { COMMANDS, checkConnect, checkController, checkPlayer, checkScreen } from './messages.js';
 import { allowCommand, firewallState, listNetworks } from './network.js';
 
 const COOKIE = 'celebrity_bluff_host';
 const HOME = '127.0.0.1';
+const TINY = 256;
 const SMALL = 2_048;
 const LARGE = 65_536;
 const RESULTS = 300;
+const SOCKETS_EACH = 40;
 const QUESTIONS = '/api/questions/';
 const CARD_PART = /^\/game\/round-1\/(?:card-face|picture-[a-z]+)\.webp$/;
 const TIMING = { life: LIFE, renew: RENEW, answer: 4_000, ping: 3_000, watch: 4_000 };
@@ -111,6 +114,14 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
   const timers = [];
   const showId = randomBytes(12).toString('base64url');
 
+  const buzzer = createBuzzer({
+    now,
+    address: () => (network ? `${network.address}:${port}` : null),
+    openStream,
+    reply,
+    tellHosts: tellBuzzer,
+  });
+
   const missing = () => PAGES.filter(({ file }) => !existsSync(resolve(folder, file))).map(({ id }) => id);
   const isOnline = (guest) => guest.streams.size > 0;
   const describe = (guest) => ({ id: guest.id, name: guest.name, online: isOnline(guest) });
@@ -119,7 +130,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
   function tellScreen() {
     screen?.stream.send({
       type: 'state',
-      stage: { page: stage.page, black: stage.black },
+      stage: { page: stage.page, black: stage.black, from: stage.from ?? null, talk: stage.talk ?? null, over: stage.over ?? false },
       connect: pairing?.place === 'screen' ? { link: link() } : null,
       guests: guests.all().map(describe),
       network,
@@ -148,6 +159,12 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       };
       guest.streams.forEach((stream) => stream.send(message));
     });
+  }
+
+  function tellBuzzer() {
+    const message = buzzer.message();
+    screen?.stream.send(message);
+    guests.all().forEach(({ streams }) => streams.forEach((stream) => stream.send(message)));
   }
 
   function tellAll() {
@@ -256,6 +273,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       else tellAll();
     });
     tellAll();
+    stream.send(buzzer.message());
   }
 
   function finish(id, result) {
@@ -290,6 +308,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
     if (!guest) return reply(response, 401, { ok: false, reason: guests.wasRemoved(secret) ? 'removed' : 'none' });
     if (COMMANDS.includes(body.type) && body.type !== 'score' && pairing?.place === 'screen') cancelCode();
     if (COMMANDS.includes(body.type)) return reply(response, 200, await run(guest, body));
+    if (body.type === 'buzzer') return reply(response, 200, buzzer.run(guest.id, body));
     if (body.type === 'code-here' || body.type === 'code-screen') {
       if (!network) return reply(response, 200, { ok: false, reason: 'no-network' });
       if (body.type === 'code-screen' && !screen) return reply(response, 200, { ok: false, reason: 'no-screen' });
@@ -317,12 +336,14 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       tellGuests();
     });
     tellAll();
+    stream.send(buzzer.message());
   }
 
   async function direct(response, body) {
     if (body.screen !== screen?.id) return reply(response, 409, { ok: false, reason: 'replaced' });
     if (body.type === 'report') {
       stage = body.stage;
+      buzzer.update(stage);
       body.done.forEach(({ id, ok, reason }) => {
         const key = screen.asked.get(id);
         screen.asked.delete(id);
@@ -330,6 +351,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       });
       tellGuests();
     }
+    if (body.type === 'buzzer') return reply(response, 200, buzzer.run('screen', body));
     if (body.type === 'code-screen') openCode('screen');
     if (body.type === 'code-close') cancelCode();
     if (body.type === 'network') await chooseNetwork(body.address);
@@ -369,10 +391,13 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
     if ((site && site !== 'same-origin') || (request.headers.origin && request.headers.origin !== origin)) {
       return reply(response, 403, { ok: false, reason: 'origin' });
     }
+    const isBuzzer = path === '/api/buzzer' || path === '/api/buzzer/events';
+    if (isBuzzer && !buzzer.allows(request)) return reply(response, 429, { ok: false, reason: 'slow' });
     const guest = guests.find(readCookie(request));
     const asked = path.startsWith(QUESTIONS) ? path.slice(QUESTIONS.length) : '';
     const game = content.has(asked) ? asked : null;
     if (request.method === 'GET') {
+      if (path === '/api/buzzer/events') return buzzer.follow(request, response);
       if (path === '/api/controller/events') return follow(request, response);
       if (path === '/api/screen/events' && isHome) return watch(request, response);
       if (game && guest) return reply(response, 200, { ok: true, ...content.read(game), originals: content.original(game) });
@@ -388,12 +413,13 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
     if (!/^application\/json(;|$)/.test(request.headers['content-type'] ?? '')) return reply(response, 415, { ok: false, reason: 'type' });
     if (game) return saveQuestions(request, response, game);
     const isScreen = path === '/api/screen';
-    const check = { '/api/connect': checkConnect, '/api/controller': checkController, '/api/screen': isHome ? checkScreen : null }[path];
+    const check = { '/api/connect': checkConnect, '/api/controller': checkController, '/api/buzzer': checkPlayer, '/api/screen': isHome ? checkScreen : null }[path];
     if (!check) return reply(response, 404, { ok: false, reason: 'not-found' });
-    const { status, body } = await readBody(request, isScreen ? LARGE : SMALL);
+    const { status, body } = await readBody(request, isScreen ? LARGE : isBuzzer ? TINY : SMALL);
     if (status) return refuse(response, status);
     const message = check(body);
     if (!message) return reply(response, 400, { ok: false, reason: 'invalid' });
+    if (isBuzzer) return buzzer.post(request, response, message);
     if (isScreen) return direct(response, message);
     if (path === '/api/connect') return connect(request, response, message, isHome);
     return control(request, response, message);
@@ -423,11 +449,15 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       response.writeHead(302, { Location: isHome ? '/show.html' : '/controller.html' });
       return response.end();
     }
+    if (path === '/buzz' || path === '/buzz/') {
+      response.writeHead(302, { Location: '/buzzer.html' });
+      return response.end();
+    }
     const mayLook = isHome || Boolean(guests.find(readCookie(request)));
     const picture = content.pictureFile(path);
     if (picture && mayLook && sendFile(content.pictures, `/${picture}`, request, response)) return undefined;
     const isCardPart = mayLook && CARD_PART.test(path);
-    if ((!isHome && !isCardPart && !controllerFiles(folder).has(path)) || !sendFile(folder, path, request, response)) {
+    if ((!isHome && !isCardPart && !controllerFiles(folder).has(path) && !buzzerFiles(folder).has(path)) || !sendFile(folder, path, request, response)) {
       response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return response.end('This page is not here. To control the show, scan the code on the big screen.');
     }
@@ -442,6 +472,19 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       });
     });
     server.maxConnections = 200;
+    const open = new Map();
+    if (!isHome) {
+      server.on('connection', (socket) => {
+        const from = socket.remoteAddress;
+        const count = (open.get(from) ?? 0) + 1;
+        open.set(from, count);
+        socket.once('close', () => {
+          if (open.get(from) > 1) open.set(from, open.get(from) - 1);
+          else open.delete(from);
+        });
+        if (count > SOCKETS_EACH) socket.destroy();
+      });
+    }
     return new Promise((done, fail) => {
       server.once('error', fail);
       server.listen(port, address, () => done(server));
@@ -474,6 +517,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
         networkProblem = `The address ${next.address} cannot be used right now.`;
       }
     }
+    tellBuzzer();
     if (pairing) openCode(pairing.place);
     else tellAll();
   }
@@ -495,6 +539,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
       timers.push(setInterval(() => {
         screen?.stream.send({ type: 'ping' });
         guests.all().forEach(({ streams }) => streams.forEach((stream) => stream.send({ type: 'ping' })));
+        buzzer.ping();
       }, time.ping));
       timers.push(setInterval(checkNetwork, time.watch));
       return { address: `http://${HOME}:${port}/show.html` };
@@ -502,6 +547,7 @@ export function createShow({ root, port, store = null, networks = listNetworks, 
     async close() {
       timers.forEach(clearInterval);
       clearInterval(renewal);
+      buzzer.close();
       await Promise.all([stop(home), stop(door)]);
     },
     get network() {
