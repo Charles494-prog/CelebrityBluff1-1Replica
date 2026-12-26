@@ -9,13 +9,12 @@ if not exist "dist\show.html" (
 )
 set "CHECK=process.exit(Number(process.versions.node.split('.')[0])<22?1:0)"
 set "NODE=%~dp0node\node.exe"
-if exist "%NODE%" goto ready
+"%NODE%" -e "%CHECK%" >nul 2>nul && goto ready
 echo Step 1 of 3: Node.js
 call "launch\get-node.cmd"
 if errorlevel 1 goto offline
+"%NODE%" -e "%CHECK%" >nul 2>nul || goto offline
 :ready
-"%NODE%" -e "%CHECK%" >nul 2>nul
-if errorlevel 1 goto offline
 echo Step 2 of 3: the newest version of the game
 "%NODE%" "server\update.js"
 echo Step 3 of 3: an icon on the desktop
