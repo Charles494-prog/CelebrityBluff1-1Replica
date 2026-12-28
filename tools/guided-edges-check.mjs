@@ -121,18 +121,21 @@ const parts = {
     say('the keys of a computer work: next, back, black', true);
     await host.jump('Round 1 game');
     for (let i = 0; i < 4; i += 1) await host.main();
-    await host.at('pick');
-    await pause(600);
-    await keys.press('1');
     await host.at('who');
     await pause(600);
     await keys.press('Enter');
     await pause(400);
     say('Enter cannot skip the team', await host.key() === 'who');
+    await sizes(host, 'who');
     await keys.press('2');
     await pause(600);
-    say('a number chooses the team', /TEAM 2/.test(await host.page.locator('#body [aria-pressed="true"]').innerText()));
-    await sizes(host, 'who');
+    await host.at('pick');
+    say('a number chooses the team', /TEAM 2/.test(await host.title()), await host.title());
+    await sizes(host, 'pick');
+    await keys.press('1');
+    await host.at('card');
+    await sizes(host, 'card');
+    await pause(600);
     await keys.press('Enter');
     await host.at('question');
     await sizes(host, 'question');
@@ -146,11 +149,11 @@ const parts = {
     await host.at('judge');
     await sizes(host, 'judge');
     await host.press('Back without points');
-    await host.at('pick');
+    await host.at('who');
     await host.undo();
     await host.at('judge');
     say('leaving without Right or Wrong can be undone', true);
-    for (const sheet of ['Scores', 'Timer', 'Go to another part', 'Questions and prizes', 'Connect another phone']) {
+    for (const sheet of ['Scores', 'Timer', 'Scenes', 'Questions and prizes', 'Connect another phone']) {
       await host.sheet(sheet);
       if (sheet === 'Questions and prizes') await host.page.locator('#setup textarea').first().waitFor();
       await sizes(host, `sheet-${sheet.toLowerCase().replaceAll(' ', '-')}`);

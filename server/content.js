@@ -37,7 +37,7 @@ export function createStore(folder) {
   function read(game) {
     if (!folder || !existsSync(fileOf(game))) return ORIGINALS[game];
     try {
-      return CONTENTS[game].clean(JSON.parse(readFileSync(fileOf(game), 'utf8'))) ?? ORIGINALS[game];
+      return CONTENTS[game].clean(JSON.parse(readFileSync(fileOf(game), 'utf8')), { isOld: true }) ?? ORIGINALS[game];
     } catch {
       return ORIGINALS[game];
     }

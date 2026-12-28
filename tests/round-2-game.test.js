@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 import { createClock } from '../src/game/round-2-game-clock.js';
-import { USUAL_LEVELS, hasSameLetters, levelOf, mixLetters, wordWar } from '../src/game/round-2-content.js';
+import { USUAL_LEVELS, hasSameLetters, letterTip, levelOf, mixLetters, wordWar } from '../src/game/round-2-content.js';
 import { WORDS, dressWord, pointsFor, pointsLeft } from '../src/game/round-2-game-data.js';
 import { createWordWar } from '../src/game/round-2-game-rules.js';
 import { leadOf } from '../src/show/lead.js';
@@ -201,4 +201,12 @@ test('the Celebrity Bluff screen leads on from the round that was open before it
   assert.deepEqual(next('fact-or-bluff'), ['word-war-intro']);
   assert.deepEqual(next('word-war-intro'), ['word-war']);
   assert.deepEqual(next('word-war'), ['top-10-intro', 'final-four-intro']);
+});
+
+test('the tip names the extra and the missing letters', () => {
+  assert.equal(letterTip('GNITN', 'NGITI'), '+N (extra, take out)   −I (missing, add)');
+  assert.equal(letterTip('NGITIN', 'NGITI'), '+N (extra, take out)');
+  assert.equal(letterTip('GITI', 'NGITI'), '−N (missing, add)');
+  assert.equal(letterTip('ngitiaa', 'NGITI'), '+AA (extra, take out)');
+  assert.equal(letterTip('IT GIN', 'NGITI'), '');
 });

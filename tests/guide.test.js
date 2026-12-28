@@ -12,13 +12,15 @@ const keys = (show, count) => Array.from({ length: count }, () => {
 const pressIn = (list, label) => list.find((one) => one.label.startsWith(label));
 
 function toRound1(show) {
-  keys(show, 7);
+  keys(show, 9);
   return show;
 }
 
 function playSquare(show, square, team, { call = 'FACT', verdict = 'right' } = {}) {
+  assert.equal(show.step().key, 'who');
+  show.press(show.step().choices[team]);
+  assert.equal(show.step().key, 'pick');
   show.press(show.step().choices[square]);
-  show.press(show.step().body[0].choices[team]);
   keys(show, 3);
   show.press(show.step().calls.find(({ word }) => word === call));
   show.main();
@@ -52,7 +54,7 @@ function toWar(options) {
 
 test('the opening is led by one big button at a time', () => {
   const show = createShow();
-  assert.deepEqual(keys(show, 7), ['start', 'teams', 'welcome', 'players', 'bluffers', 'ready', 'fact-or-bluff-intro']);
+  assert.deepEqual(keys(show, 9), ['start', 'teams', 'welcome', 'players', 'bluffers', 'show-jackpot', 'peek', 'ready', 'fact-or-bluff-intro']);
   assert.equal(show.step().key, 'squares');
 });
 
@@ -74,15 +76,17 @@ test('Bluffers / Gangnamamam’s is the name of the group, and the players have 
 test('no team is chosen for the host, and the question waits for one', () => {
   const show = toRound1(createShow());
   keys(show, 4);
-  assert.equal(show.step().key, 'pick');
-  show.press(show.step().choices[1]);
   const step = show.step();
   assert.equal(step.key, 'who');
-  assert.ok(step.body[0].choices.every(({ on }) => !on));
-  assert.equal(step.main.off, true);
-  assert.equal(step.main.label, 'Choose a team first');
+  assert.deepEqual(step.choices.map(({ label }) => label), ['TEAM 1', 'TEAM 2', 'TEAM 3']);
+  assert.ok(step.choices.every(({ on }) => !on));
+  assert.equal(step.main, null);
   assert.throws(() => show.main());
-  show.press(step.body[0].choices[2]);
+  show.press(step.choices[2]);
+  assert.equal(show.step().key, 'pick');
+  assert.match(show.step().title, /TEAM 3/);
+  show.press(show.step().choices[1]);
+  assert.equal(show.step().key, 'card');
   assert.equal(show.step().main.label, 'Show the question');
   assert.match(show.step().say, /TEAM 3, choose one Bluffer/);
 });
@@ -90,8 +94,8 @@ test('no team is chosen for the host, and the question waits for one', () => {
 test('one square has a step for every part of the script', () => {
   const show = toRound1(createShow());
   keys(show, 4);
+  show.press(show.step().choices[0]);
   show.press(show.step().choices[1]);
-  show.press(show.step().body[0].choices[0]);
   show.main();
   assert.equal(show.step().key, 'question');
   assert.equal(show.step().secret.text, 'NGIPIN');
@@ -114,6 +118,8 @@ test('one square has a step for every part of the script', () => {
   show.main();
   assert.equal(show.step().main.label, 'Next square');
   show.main();
+  assert.equal(show.step().choices[0].off, true);
+  show.press(show.step().choices[1]);
   assert.equal(show.step().choices[1].off, true);
   assert.equal(show.step().at, 'Square 2 of 3');
 });
@@ -122,8 +128,7 @@ test('a team that played is off until the next set', () => {
   const show = toRound1(createShow());
   keys(show, 4);
   playSquare(show, 0, 0);
-  show.press(show.step().choices[1]);
-  const [one, two] = show.step().body[0].choices;
+  const [one, two] = show.step().choices;
   assert.equal(one.off, true);
   assert.equal(one.side, 'Played');
   assert.equal(two.off, false);

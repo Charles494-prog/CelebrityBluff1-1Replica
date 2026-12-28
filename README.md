@@ -14,7 +14,7 @@ npm run build
 node server/show.js
 ```
 
-Open the address it prints, press Start the show, and scan the code with a phone. The host's script is in `docs/Celebrity-Bluff-Program-Rundown.pdf`.
+Open the address it prints, press Start the show, and scan the code with a phone. The host's script is in `docs/Celebrity-Bluff-Program-Rundown.pdf`, and every step on the phone is in `docs/Celebrity-Bluff-Controller-Help.pdf`.
 
 ## Work on it
 

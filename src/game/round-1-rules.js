@@ -4,6 +4,7 @@ import { start as noScores } from './scoreboard-rules.js';
 
 const STEPS = ['show', 'board', 'card', 'question', 'call', 'answer'];
 const TURN = ['card', 'question', 'call', 'answer'];
+const ALWAYS = ['next-board', 'again'];
 const opening = (board, run) => ({ run, board, step: 'show', shown: -1, used: [], card: null, call: null, team: null });
 
 const nameOf = ({ cards }) => (cards.every(({ points }) => points === cards[0].points) ? `the ${cards[0].points} point cards` : 'the next cards');
@@ -14,8 +15,9 @@ export function createRules(boards, scores = noScores) {
     if (awardOf(state, now)) return [];
     const free = freeTeams(state, now);
     const chosen = chosenTeam(state, now);
+    const hasKeys = state.step !== 'board' || chosen === null;
     return now.teams.flatMap(({ id, name }, i) =>
-      free.includes(id) && id !== chosen ? [{ id: `team:${i}`, label: `${name} plays this square`, key: String(i + 1) }] : [],
+      free.includes(id) && id !== chosen ? [{ id: `team:${i}`, label: `${name} plays`, ...(hasKeys ? { key: String(i + 1) } : {}) }] : [],
     );
   }
 
@@ -54,14 +56,16 @@ export function createRules(boards, scores = noScores) {
   return {
     start: () => opening(0, newRun()),
     actions(state) {
-      if (!TURN.includes(state.step)) return steps(state);
-      return [...(chosenTeam(state, scores()) === null ? [] : steps(state)), ...teamActions(state)];
+      const isChoosing = state.step === 'board' && state.used.length < boards()[state.board].cards.length;
+      if (!isChoosing && !TURN.includes(state.step)) return steps(state);
+      const hasTeam = chosenTeam(state, scores()) !== null;
+      return [...steps(state).filter(({ id }) => hasTeam || ALWAYS.includes(id)), ...teamActions(state)];
     },
     act(state, id) {
       if (id.startsWith('team:')) return { ...state, team: scores().teams[Number(id.slice(5))].id };
       if (id === 'show-next') return { ...state, shown: state.shown + 1 };
       if (id === 'ready') return { ...state, step: 'board' };
-      if (id.startsWith('open-')) return { ...state, step: 'card', card: Number(id.slice(5)) - 1, team: null };
+      if (id.startsWith('open-')) return { ...state, step: 'card', card: Number(id.slice(5)) - 1 };
       if (id === 'question' || id === 'answer') return { ...state, step: id };
       if (id === 'fact' || id === 'bluff') return { ...state, step: 'call', call: id.toUpperCase() };
       if (id === 'back') return { ...state, step: 'board', used: [...state.used, state.card], card: null, call: null, team: null };

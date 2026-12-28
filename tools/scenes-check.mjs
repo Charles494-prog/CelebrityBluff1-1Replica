@@ -1,0 +1,100 @@
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createReport, pause, withShow } from './guided.mjs';
+
+const root = resolve(import.meta.dirname, '..');
+const shots = `${root}/.verify/2026-12-29-0.1.1/scenes`;
+mkdirSync(shots, { recursive: true });
+const { say, end } = createReport();
+
+await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5247, args: ['--enable-unsafe-swiftshader'] }, async ({ screen, phone, state, problems }) => {
+  const host = await phone({ shots });
+  const { at, main, press, page } = host;
+  const page1 = () => screen.locator('#frame').getAttribute('src');
+  const look = async () => {
+    await pause(600);
+    await host.sheet('Scenes', /Show the jackpot prize/);
+    await at('peek');
+  };
+  const back = async (key) => {
+    await main();
+    await at(key);
+  };
+  await at('start');
+  await main();
+  await main();
+  await at('welcome');
+  await host.shot('01-welcome');
+  await look();
+  say('from the first screen: the jackpot shows', (await state()).view === 'prize' && /jackpot/.test(await page1()));
+  await back('welcome');
+  say('back at the welcome step', true);
+
+  await host.jump('Round 1 game');
+  await at('squares');
+  while (await host.key() === 'squares') { await main(); await pause(500); }
+  await main();
+  await at('who');
+  await press('TEAM 2');
+  await at('pick');
+  await press('SUPER DAMI!');
+  await at('card');
+  await main();
+  await at('question');
+  await main();
+  await main();
+  await at('call');
+  await page.locator('#scenes').click();
+  await host.shot('02-scenes');
+  await page.locator('#sheet-back').click();
+  await look();
+  await host.shot('03-jackpot-phone');
+  await pause(1_200);
+  await screen.screenshot({ path: `${shots}/03-jackpot-screen.png` });
+  say('the button names the game', await host.big() === 'Back to: Round 1 game', await host.big());
+  await screen.reload();
+  await screen.locator('#frame[src*="jackpot"]').waitFor();
+  await at('peek');
+  await back('call');
+  const now = await state();
+  say('back at the same question and team, points kept', now.step === 'question' && now.card === 1 && now.team === 2 && await host.points() === '0 0 0', JSON.stringify(now));
+  await host.undo();
+  await at('peek');
+  await host.undo();
+  await at('call');
+  say('Undo walks back through the look', true);
+  await press('FACT');
+  await main();
+  await press(/^Right/);
+  await at('given');
+  await main();
+  await at('board');
+  await look();
+  await back('board');
+  say('the Scoreboard still leads to the next square', await host.big() === 'Next square', await host.big());
+  await main();
+  await at('who');
+  say('points and played team are kept', await host.points() === '0 20 0' && /TEAM 2.*Played/.test(await host.text()), await host.text());
+
+  await host.jump('Round 2 game');
+  await at('rules');
+  await main();
+  await at('clue');
+  await main();
+  await at('hands');
+  await look();
+  await back('hands');
+  say('Word War goes on at the same word', (await state()).phase === 'scramble' && (await state()).word === 0, JSON.stringify(await state()));
+  await look();
+  await host.jump('Final Four game');
+  await at('topics');
+  say('another scene can be opened from the look', true);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await pause(300);
+  await host.shot('04-small-phone');
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.foot button')].every((one) => one.scrollWidth <= one.clientWidth));
+  say('the three buttons fit on a 320 px phone', wide);
+  say('no errors', !problems.length, problems.join());
+});
+end();

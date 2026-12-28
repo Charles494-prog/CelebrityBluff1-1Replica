@@ -17,7 +17,7 @@ export const TOPICS = [
       question: 'Sa anong uri ng videos kilala ang youtube channel na “wikiHow”?',
       choices: [
         { text: 'How to Draw', answer: BLUFF },
-        { text: 'How to get 6 packs in 3 minutes', answer: BLUFF },
+        { text: 'How to get 6 packs in 3 Minutes', answer: BLUFF },
         { text: 'How to tie a tie', answer: BLUFF },
         { text: 'How to Kiss', answer: FACT },
       ],
@@ -60,7 +60,7 @@ export const TOPICS = [
       choices: [
         { text: 'Bible', answer: FACT },
         { text: 'Cooking', answer: BLUFF },
-        { text: 'Romance and Novel', answer: BLUFF },
+        { text: 'Romance & Novel', answer: BLUFF },
         { text: 'History', answer: BLUFF },
       ],
     },

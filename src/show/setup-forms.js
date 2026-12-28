@@ -2,8 +2,8 @@ import { USUAL_POINTS } from '../game/round-2-game-data.js';
 import { readAmount, sharesOf } from '../game/jackpot-content.js';
 import { CARDS, LIMITS as ROUND_1 } from '../game/round-1-content.js';
 import { drawFace } from '../game/round-1-face.js';
-import { LEVELS, LIMITS as WORD_WAR, MIXES, USUAL_LEVELS, hasSameLetters, mixLetters } from '../game/round-2-content.js';
-import { LIMITS as FINAL } from '../game/round-3-content.js';
+import { LEVELS, LIMITS as WORD_WAR, MIXES, USUAL_LEVELS, hasSameLetters, letterTip, mixLetters } from '../game/round-2-content.js';
+import { LIMITS as FINAL, fixAnswers, isFact } from '../game/round-3-content.js';
 import { LIMITS as TOP_10 } from '../game/top-10-content.js';
 import { wordShape } from '../game/word-shapes.js';
 import { createFields, make } from './setup-parts.js';
@@ -101,7 +101,7 @@ function drawWord(word, { fields, place }) {
     const show = () => {
       input.value = word.scrambles[i];
       const [mixed, answer] = [word.scrambles[i].trim(), word.answer.trim()];
-      tip.textContent = !mixed || !answer || hasSameLetters(mixed, answer) ? '' : 'Not the same letters as the answer';
+      tip.textContent = !mixed || !answer ? '' : letterTip(mixed, answer);
       [...levels.children].forEach((node, at) => {
         node.setAttribute('aria-pressed', String(LEVELS[at] === word.levels[i]));
         node.disabled = !answer;
@@ -170,25 +170,99 @@ function drawChoices(choices, group, fields, { most = FINAL.choice, noun = 'Choi
   return [...rows, count];
 }
 
-function drawTopic(topic, { fields }) {
+const oddTopics = new WeakSet();
+const seenProblems = new WeakSet();
+let part = 'main';
+
+function mixPlaces(list) {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const other = Math.floor(Math.random() * (i + 1));
+    [list[i], list[other]] = [list[other], list[i]];
+  }
+}
+
+function drawTopic(topic, { fields, problems: all, redraw }) {
+  const problems = all.filter(({ path }) => !path.startsWith('bonus.'));
+  const isNew = problems.some((problem) => !seenProblems.has(problem));
+  problems.forEach((problem) => seenProblems.add(problem));
+  const { wasRight, links } = fixAnswers(topic);
+  if (!wasRight) oddTopics.add(topic);
+  const isFinalPath = (path) => /^(bonus|pick)/.test(path);
+  if (isNew && problems.every(({ path }) => isFinalPath(path) === (part === 'main'))) part = part === 'main' ? 'final' : 'main';
+  const isMain = part === 'main';
+  const warn = (path) => problems.filter((problem) => problem.path === path).map(({ text }) => make('p', { class: 'warn' }, text));
+
+  const tab = (name, label) => {
+    const hasProblem = problems.some(({ path }) => isFinalPath(path) === (name === 'final'));
+    return make('button', { 'aria-pressed': String(part === name), class: hasProblem ? 'has-problem' : '', onclick() {
+      part = name;
+      redraw(() => false);
+    } }, label);
+  };
+  const tabs = make('div', { class: 'parts', role: 'group', 'aria-label': 'Part of the topic' }, tab('main', 'Main question'), tab('final', 'Final question'));
+
+  const board = make('div', { class: `board ${isMain ? 'six' : 'two'}`, 'aria-hidden': 'true' });
+  const drawBoard = () => board.replaceChildren(...(isMain ? topic.choices : topic.bonus.choices).map((choice) => make('span', { class: isFact(choice) ? 'right' : '' }, choice.text.trim() || '…')));
+  drawBoard();
+  const places = make(
+    'section',
+    { class: 'form', 'aria-label': 'On the big screen' },
+    make('div', { class: 'line' }, make('h3', {}, 'On the big screen'), make('button', { class: 'quiet', onclick() {
+      mixPlaces(isMain ? topic.choices : topic.bonus.choices);
+      redraw(() => false);
+    } }, 'Mix the places')),
+    board,
+    make('p', { class: 'hint' }, 'Only you see the blue ones: they are right.'),
+  );
+
+  if (!isMain) {
+    const rows = topic.bonus.choices.map((choice, i) => make('button', { class: 'one', 'aria-pressed': String(isFact(choice)), onclick() {
+      topic.bonus.choices.forEach((other, at) => { other.answer = at === i ? 'FACT' : 'BLUFF'; });
+      redraw((path) => path === 'pick');
+    } }, make('span', {}, choice.text.trim() || 'Empty: write it in Main question'), ...(isFact(choice) ? [make('i', { class: 'tag fact' }, 'Right')] : [])));
+    return [
+      tabs,
+      make(
+        'article',
+        { class: 'form', 'aria-label': 'Final question' },
+        make('p', { class: 'hint' }, 'For the team that got 4 of 4 and goes all the way.'),
+        fields.text('bonus', 'Final question', topic.bonus, 'question', { most: FINAL.question, long: true }),
+        make('h3', {}, 'Tap the one right answer'),
+        make('p', { class: 'hint' }, 'The choices are the 4 right answers of the main question. To change a word, go to Main question.'),
+        ...warn('pick'),
+        make('div', { class: 'ones', role: 'group', 'aria-label': 'The one right answer' }, ...rows),
+      ),
+      places,
+    ];
+  }
+
+  const answers = (wanted, about) => topic.choices.flatMap((choice, i) => (isFact(choice) === wanted ? [[choice, i]] : [])).map(([choice, i], n) => fields.text(`choice.${i}`, '', choice, 'text', { most: FINAL.choice, about: `${about} ${n + 1}`, done() {
+    const at = links.indexOf(choice);
+    if (at >= 0) topic.bonus.choices[at].text = choice.text;
+    drawBoard();
+  } }));
+  const group = (word, title, nodes) => make('div', { class: `answers ${word}` }, make('h3', {}, title), ...nodes);
   return [
+    tabs,
     make(
       'article',
       { class: 'form', 'aria-label': 'Topic' },
+      ...(oddTopics.has(topic) ? [make('p', { class: 'warn' }, 'This topic did not have 4 right and 2 wrong answers. Check the boxes before you save.')] : []),
       fields.text('name', 'Name of the topic', topic, 'name', { most: FINAL.name }),
-      fields.text('question', 'Question', topic, 'question', { most: FINAL.question, long: true }),
-      make('h3', {}, 'Six choices'),
-      ...drawChoices(topic.choices, 'choice', fields),
+      fields.text('question', 'Main question', topic, 'question', { most: FINAL.question, long: true }),
+      ...warn('choice'),
+      group('right', '4 right answers', answers(true, 'Right answer')),
+      group('wrong', '2 wrong answers', answers(false, 'Wrong answer')),
     ),
-    make(
-      'article',
-      { class: 'form', 'aria-label': 'Final question' },
-      make('h3', {}, 'Final question'),
-      fields.text('bonus', 'Question', topic.bonus, 'question', { most: FINAL.question, long: true }),
-      ...drawChoices(topic.bonus.choices, 'bonus', fields),
-    ),
+    places,
   ];
 }
+
+const blankTopic = () => {
+  const choices = Array.from({ length: 6 }, (_, i) => ({ text: '', answer: i < 4 ? 'FACT' : 'BLUFF' }));
+  mixPlaces(choices);
+  return { name: '', question: '', choices, bonus: { question: '', choices: Array.from({ length: 4 }, () => ({ text: '', answer: 'BLUFF' })) } };
+};
 
 const followed = new WeakMap();
 
@@ -238,6 +312,6 @@ export const FORMS = [
     draw: drawWord,
   },
   { game: 'top-10', title: 'Top 10', noun: 'Set', clear: 'Clear all statements', draw: drawStatements },
-  { game: 'round-3', title: 'Final Four', noun: 'Topic', draw: drawTopic },
+  { game: 'round-3', title: 'Final Four', noun: 'Topic', add: '+ Add a topic', nameOf: ({ name }) => name.trim(), blank: blankTopic, draw: drawTopic },
   { game: 'jackpot', title: 'Jackpot', noun: 'Set', back: 'Put back the usual numbers', draw: drawJackpot },
-].map((form) => ({ ...form, draw: (item, { problems, changed, ...tools }) => form.draw(item, { ...tools, fields: createFields({ problems, changed }) }) }));
+].map((form) => ({ ...form, draw: (item, { problems, changed, ...tools }) => form.draw(item, { ...tools, problems, fields: createFields({ problems, changed }) }) }));

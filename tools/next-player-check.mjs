@@ -22,10 +22,11 @@ const parts = {
     await at('squares-shown');
     await main();
     for (const [card, team, mark, words, wanted] of [['SUPER TAGAL!', 'TEAM 1', /^Right/, 'Right TEAM 1 gets 20', '20 0 0'], ['SUPER DAMI!', 'TEAM 2', /^Wrong/, 'Wrong The others get 10 each', '30 0 10']]) {
+      await at('who');
+      await press(team);
       await at('pick');
       await press(card);
-      await at('who');
-      await phone.pick(team);
+      await at('card');
       await press('Show the question');
       await main();
       await main();
@@ -176,13 +177,14 @@ const parts = {
         await phone.page.waitForTimeout(300);
       }
       await main();
-      await at('pick');
-      while (await phone.key() === 'pick') {
+      await at('who');
+      while (await phone.key() === 'who') {
         await phone.page.waitForTimeout(560);
-        await phone.page.locator('#act button:enabled').filter({ hasText: 'points' }).first().click();
-        await at('who');
+        await phone.page.locator('#act .pick:enabled').first().click();
+        await at('pick');
         await phone.page.waitForTimeout(560);
-        await phone.page.locator('#body .pick:enabled').first().click();
+        await phone.page.locator('#act .pick:enabled').first().click();
+        await at('card');
         await press('Show the question');
         await main();
         await main();

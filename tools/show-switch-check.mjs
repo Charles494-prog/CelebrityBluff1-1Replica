@@ -41,7 +41,7 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5213, args: ['
     await screen.locator(`#frame[src^="/${file}"]`).waitFor({ timeout: 15_000 });
     await screen.waitForTimeout(1_500);
     await client.send('Page.stopScreencast');
-    await host.sheet('Go to another part');
+    await host.sheet('Scenes');
     say(`${label} is marked as the part that is open`, await sheet.locator('[aria-current]').innerText() === label);
     await host.close();
     const levels = await light(film);
@@ -87,7 +87,7 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5213, args: ['
   await host.close();
   say('one frame left', await screen.locator('iframe').count() === 1);
   for (const name of ['Round 1 game', 'Jackpot', 'Round 2 game']) {
-    await host.sheet('Go to another part');
+    await host.sheet('Scenes');
     await phone.locator('#sheet-body .jump').getByRole('button', { name, exact: true }).click();
     await phone.waitForTimeout(550);
   }

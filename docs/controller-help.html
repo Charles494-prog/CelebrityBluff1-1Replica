@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Celebrity Bluff: controller help</title>
+<style>
+@font-face { font-family: Anton; src: url('../public/fonts/Anton-Regular.ttf'); }
+@page { size: A4; margin: 12mm 16mm 11mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10.6pt/1.5 'Noto Sans', 'DejaVu Sans', sans-serif; color: #14172b; }
+h1, h2, .no { font-family: Anton, sans-serif; font-weight: 400; }
+header { background: #0a0d24; color: #fff; padding: 9mm 9mm 8mm; border-bottom: 2.2mm solid #ffd800; print-color-adjust: exact; }
+h1 { margin: 0; font-size: 34pt; line-height: 1.05; }
+header p { margin: 3mm 0 0; font-size: 11.5pt; }
+h2 { margin: 8mm 0 1.5mm; font-size: 19pt; line-height: 1.2; color: #b3121a; break-after: avoid; }
+h3 { margin: 4.5mm 0 1mm; font-size: 11pt; break-after: avoid; }
+p { margin: 0 0 2mm; }
+h2 + p { break-after: avoid; }
+h2.new, h3.new { break-before: page; }
+ol, ul { margin: 0; padding-left: 6mm; }
+li { margin: 0 0 1.6mm; break-inside: avoid; }
+q { font-style: italic; quotes: '“' '”'; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 1mm; }
+th, td { text-align: left; vertical-align: top; padding: 1.7mm 2.5mm; border: .3mm solid #c3c7d9; }
+th { background: #eceef7; print-color-adjust: exact; }
+.rule { margin: 3mm 0; padding: 2.5mm 4mm; background: #fff6bf; break-inside: avoid; print-color-adjust: exact; }
+.rule p:last-child, .say p:last-child { margin: 0; }
+.say { margin: 3mm 0; padding: 3mm 4mm; border: .6mm solid #b3121a; break-inside: avoid; }
+.say h3 { margin: 0 0 1.5mm; }
+.row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 7mm; margin: 2.5mm 0 3mm; break-inside: avoid; }
+figure { margin: 0; }
+figure img { display: block; width: 46mm; border-radius: 3mm; }
+figcaption { margin-top: 1.8mm; font-size: 9.4pt; line-height: 1.38; }
+figcaption strong { display: block; }
+b.key { color: #8d0f15; }
+.ways { display: grid; grid-template-columns: 72mm 1fr; gap: 6mm; align-items: center; margin: 2mm 0 3mm; padding: 2.5mm 4mm; background: #fff6bf; break-inside: avoid; print-color-adjust: exact; font-size: 9.8pt; }
+.ways h3 { margin: 0 0 1mm; }
+.ways p, .ways li { margin: 0 0 1mm; }
+.switch { height: 29.6mm; overflow: hidden; border-radius: 3mm; }
+.switch img { display: block; width: 72mm; }
+.compact img { width: 36mm; }
+.big img { display: block; width: 118mm; margin: 2.5mm auto 3.5mm; border-radius: 2mm; }
+aside { align-self: start; padding: 4mm; background: #fff6bf; print-color-adjust: exact; font-size: 9.8pt; }
+aside h3 { margin: 0 0 1.5mm; }
+tr { break-inside: avoid; }
+</style></head><body>
+<header><h1>CELEBRITY BLUFF</h1><p>Controller help: run the whole show from your phone</p></header>
+
+<h2>How the controller works</h2>
+<p>Your phone tells you what to do, one step at a time. You do not need to learn the buttons first.</p>
+<ul>
+<li><strong>Read the title.</strong> It says what happens now. The light box gives you words for the class.</li>
+<li><strong>The words are only ideas.</strong> At <strong>You could say</strong>, make it longer, add jokes, or use your own spiels and script. Only <strong>Read this aloud</strong> (questions, clues and choices) should stay the same.</li>
+<li><strong>Tap the big yellow button</strong> to go on. A box with a dashed line is not a button: the phone is waiting for something.</li>
+<li><strong>Wrong tap?</strong> Tap <b class="key">Undo</b> at the bottom left. It goes back one step. You can tap it again.</li>
+<li><strong>Want another screen?</strong> Tap <b class="key">Scenes</b> at the bottom. <b class="key">Show the jackpot prize</b> is there too: show it at any time, and one tap brings you back to the same place.</li>
+<li><strong>Need something else?</strong> Tap <b class="key">Everything else</b> at the bottom right.</li>
+<li><strong>Keep the phone to yourself.</strong> It shows the right answers. The big screen never shows them before you do.</li>
+<li>Some steps are longer than your phone. Scroll down to see the rest.</li>
+</ul>
+<p>The questions, names and points in these pictures are examples.</p>
+
+<h2>Connect your phone</h2>
+<ol>
+<li>Put the phone and the computer on the same Wi-Fi, or on one phone's hotspot. Internet is not needed.</li>
+<li>On the computer, open the show and press <b class="key">Start the show</b>. A code appears on the big screen.</li>
+<li>Point your phone's camera at the code and open the link. The code in this picture is only an example.</li>
+</ol>
+<div class="big"><img src="controller-help/connect-screen.jpg" alt="Big screen: Host: scan to control the show"></div>
+<h2 class="new">Before the show and the opening</h2>
+<div class="row">
+<figure><img src="controller-help/start.jpg" alt="Controller: Check the show"><figcaption><strong>1. Check the show</strong> Both lines need a green check. <b class="key">Check them</b> opens your questions. Then tap <b class="key">Next: name the teams</b>.</figcaption></figure>
+<figure><img src="controller-help/teams.jpg" alt="Controller: Name the teams"><figcaption><strong>2. Name the teams</strong> Tap a name and type the new one. <b class="key">Add a team</b> adds one, the X removes one. Then tap <b class="key">Start the show</b>.</figcaption></figure>
+<figure><img src="controller-help/welcome.jpg" alt="Controller: Welcome everyone"><figcaption><strong>3. Welcome everyone</strong> Read the words aloud, or use your own. Then tap <b class="key">Next: the players</b>.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/players.jpg" alt="Controller: Introduce the players"><figcaption><strong>4. Introduce the players</strong> Call one team at a time, in your own style. The ideas are only examples. Then tap <b class="key">Next: the Bluffers</b>.</figcaption></figure>
+<figure><img src="controller-help/bluffers.jpg" alt="Controller: Introduce the Bluffers"><figcaption><strong>5. Introduce the Bluffers</strong> Call the group, then each of the three by name. Tap <b class="key">Next: the jackpot</b>, show the prize, go back, and then tap <b class="key">Play the Round 1 intro</b>.</figcaption></figure>
+<figure><img src="controller-help/round-1-intro.jpg" alt="Controller: Let the intro play"><figcaption><strong>6. Let the intro play</strong> When you are ready, tap <b class="key">Open Round 1</b>. <b class="key">Play again</b> repeats the intro.</figcaption></figure>
+</div>
+<h2 class="new">Round 1: Fact or Bluff</h2>
+<div class="row">
+<figure><img src="controller-help/squares.jpg" alt="Controller: Show the squares"><figcaption><strong>7. Show the squares</strong> Each tap shows one square. Read its title. After the last one, tap <b class="key">Let the teams choose</b>.</figcaption></figure>
+<figure><img src="controller-help/who.jpg" alt="Controller: Choose the team"><figcaption><strong>8. Choose the team</strong> Tap the team that plays now. The squares open only after you choose a team.</figcaption></figure>
+<figure><img src="controller-help/pick.jpg" alt="Controller: Tap their square"><figcaption><strong>9. Tap their square</strong> The team chooses a square. Tap it, then tap <b class="key">Show the question</b>.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/question.jpg" alt="Controller: Read the question"><figcaption><strong>10. Read the question</strong> Scroll down to see the answer. Tap <b class="key">Next: the Bluffers answer</b>. When all three have answered, tap <b class="key">Next: FACT or BLUFF</b>.</figcaption></figure>
+<figure><img src="controller-help/call.jpg" alt="Controller: Tap their final answer"><figcaption><strong>11. Tap their final answer</strong> Does the team think its Bluffer tells the truth? Tap <b class="key">FACT</b> or <b class="key">BLUFF</b>.</figcaption></figure>
+<figure><img src="controller-help/truth.jpg" alt="Controller: Show the correct answer"><figcaption><strong>12. Show the correct answer</strong> Wait a little, then tap <b class="key">Show the correct answer</b>. Explain it to the class.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/judge.jpg" alt="Controller: Right or wrong?"><figcaption><strong>13. Right or wrong?</strong> Was the team right? Tap <b class="key">Right</b> or <b class="key">Wrong</b>. The buttons show who gets the points. The game counts them for you.</figcaption></figure>
+<figure><img src="controller-help/given.jpg" alt="Controller: Show the Scoreboard"><figcaption><strong>14. Show the Scoreboard</strong> Check the points, then tap <b class="key">Show the Scoreboard</b>.</figcaption></figure>
+<figure><img src="controller-help/board.jpg" alt="Controller: Go back to the squares"><figcaption><strong>15. Go back to the squares</strong> Tap <b class="key">Next square</b>. A team that has played is off until the next set.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/set-over.jpg" alt="Controller: Start the second set"><figcaption><strong>16. Start the second set</strong> After three squares, tap <b class="key">Go on to the 30-point squares</b>. Now every team can play again.</figcaption></figure>
+<figure><img src="controller-help/out.jpg" alt="Controller: One team leaves"><figcaption><strong>17. One team leaves</strong> The team with the least points is at the bottom. Tap <b class="key">Eliminate</b> with its name. If teams tie for last place, you choose who leaves.</figcaption></figure>
+<figure><img src="controller-help/out-sure.jpg" alt="Controller: Are you sure?"><figcaption><strong>18. Are you sure?</strong> Tap the red button to agree, or <b class="key">Cancel</b>. Then tap <b class="key">Play the Word War intro</b>, and <b class="key">Open Word War</b>.</figcaption></figure>
+</div>
+<h2 class="new">Round 2: Word War</h2>
+<div class="ways">
+<div class="switch"><img src="controller-help/rules.jpg" alt="Controller: the switch with Raise hands and Phone buzzers"></div>
+<div><h3>First choose: raise hands or phone buzzers?</h3>
+<p>Tap one at the top of the first Word War step:</p>
+<ul><li><b class="key">Raise hands</b>: you watch who is first.</li>
+<li><b class="key">Phone buzzers</b>: one phone for each team.</li></ul>
+<p>Change it later in <b class="key">Everything else</b>, at <b>Word War answers</b>.</p></div>
+</div>
+<h3>With raised hands</h3>
+<div class="row compact">
+<figure><img src="controller-help/rules.jpg" alt="Controller: Explain the rules"><figcaption><strong>19. Explain the rules</strong> Leave the switch on <b class="key">Raise hands</b>. Read the rules aloud before the first word. Then tap <b class="key">Show the clue</b>.</figcaption></figure>
+<figure><img src="controller-help/clue.jpg" alt="Controller: Read the clue"><figcaption><strong>20. Read the clue</strong> Ask each Bluffer what they think. Then tap <b class="key">Show the mixed letters</b>. The race starts right away.</figcaption></figure>
+<figure><img src="controller-help/hands.jpg" alt="Controller: Watch for the first hand"><figcaption><strong>21. Watch for the first hand</strong> That team answers. Wrong or too slow? The other team may try. When a team is right, tap <b class="key">Show the answer</b>.</figcaption></figure>
+</div>
+<div class="row compact">
+<figure><img src="controller-help/got.jpg" alt="Controller: Who got the word?"><figcaption><strong>22. Who got the word?</strong> Tap the team that was right, or <b class="key">Nobody got it</b>.</figcaption></figure>
+<figure><img src="controller-help/word-given.jpg" alt="Controller: Show the Scoreboard"><figcaption><strong>23. Show the Scoreboard</strong> Tap <b class="key">Show the Scoreboard</b>, and then the yellow button to come back to the game.</figcaption></figure>
+<figure><img src="controller-help/next-word.jpg" alt="Controller: Go on to the next word"><figcaption><strong>24. Go on to the next word</strong> Tap <b class="key">Show the clue</b> and play it the same way.</figcaption></figure>
+</div>
+<h3 class="new">With phone buzzers: one phone for each team</h3>
+<div class="row">
+<figure><img src="controller-help/buzzers-connect.jpg" alt="Controller: Show the code to the teams"><figcaption><strong>25. Show the code to the teams</strong> Tap <b class="key">Phone buzzers</b> on the switch, then hold out your phone. One player from each team scans it. Then tap <b class="key">Next: explain the rules</b>.</figcaption></figure>
+<figure><img src="controller-help/player-choose.jpg" alt="Controller: On the player’s phone"><figcaption><strong>26. On the player’s phone</strong> The player taps the name of the team. This phone is now the buzzer of that team.</figcaption></figure>
+<figure><img src="controller-help/player-buzz.jpg" alt="Controller: The buzzer"><figcaption><strong>27. The buzzer</strong> It opens with the letters. The player taps <b class="key">BUZZ</b>. Too early? That buzzer is locked for a moment.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/buzz-open.jpg" alt="Controller: Wait for a buzz"><figcaption><strong>28. Wait for a buzz</strong> You see the word, the teams do not. If a phone stops working, its team can raise a hand.</figcaption></figure>
+<figure><img src="controller-help/buzz.jpg" alt="Controller: A team buzzed"><figcaption><strong>29. A team buzzed</strong> The team has 5 seconds. Tap <b class="key">Right</b> or <b class="key">Wrong or too slow</b>. At zero, nothing happens by itself: you decide.</figcaption></figure>
+<figure><img src="controller-help/buzz-next.jpg" alt="Controller: The other team may buzz"><figcaption><strong>30. The other team may buzz</strong> If it is wrong too, the first team can buzz again. If nobody knows, tap <b class="key">Show the answer</b>.</figcaption></figure>
+</div>
+<h3 class="new">When a phone changes, and after the last word</h3>
+<div class="row">
+<figure><img src="controller-help/buzzer-code.jpg" alt="Controller: A team has a new phone?"><figcaption><strong>31. A team has a new phone?</strong> Tap <b class="key">Everything else</b>, then <b class="key">Players’ buzzer code</b>. Tap <b class="key">Free place…</b> next to the team, and let the new phone scan the code.</figcaption></figure>
+<figure><img src="controller-help/winner.jpg" alt="Controller: Word War has a winner"><figcaption><strong>32. Word War has a winner</strong> The phone tells you when nobody can catch up. Tap <b class="key">Next: Round 3</b>.</figcaption></figure>
+<figure><img src="controller-help/choose.jpg" alt="Controller: Choose the last game"><figcaption><strong>33. Choose the last game</strong> The winners choose <b class="key">Top 10</b> or <b class="key">Final Four</b>. All points go back to 0, because now they play for the prize.</figcaption></figure>
+</div>
+<h2>Round 3: Top 10</h2>
+<div class="row">
+<figure><img src="controller-help/ten-start.jpg" alt="Controller: Set the time"><figcaption><strong>34. Set the time</strong> Choose the seconds, then tap <b class="key">Start the timer</b>. <b class="key">Start without a timer</b> plays with no time limit.</figcaption></figure>
+<figure><img src="controller-help/ten.jpg" alt="Controller: Ten fast answers"><figcaption><strong>35. Ten fast answers</strong> Read the statement and tap what the team says: <b class="key">FACT</b> or <b class="key">BLUFF</b>. The next one comes by itself.</figcaption></figure>
+<figure><img src="controller-help/ten-review.jpg" alt="Controller: Reveal the answers"><figcaption><strong>36. Reveal the answers</strong> The yellow button opens the right ones first. You can also tap any statement in the list.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/ten-open.jpg" alt="Controller: Show if they were right"><figcaption><strong>37. Show if they were right</strong> Tap <b class="key">Show the right answer</b>. Do the same for all ten.</figcaption></figure>
+<figure><img src="controller-help/ten-end.jpg" alt="Controller: See the result"><figcaption><strong>38. See the result</strong> Tap <b class="key">Show the prize ladder</b>. <b class="key">Next player: start Top 10 again</b> clears the ten answers.</figcaption></figure>
+<aside><h3>When the time is up</h3><p>The phone says <strong>Time is up!</strong> but it does not stop you.</p><p>You decide if the statements that are left still count. Keep tapping the answers until all ten are done.</p></aside>
+</div>
+<h2>Round 3: Final Four</h2>
+<div class="row">
+<figure><img src="controller-help/topics.jpg" alt="Controller: Choose a topic"><figcaption><strong>39. Choose a topic</strong> Read the topics and tap the one they choose. Then tap <b class="key">Show the question</b>.</figcaption></figure>
+<figure><img src="controller-help/four-intro.jpg" alt="Controller: Read the choices"><figcaption><strong>40. Read the choices</strong> Read the question, tap <b class="key">Introduce the choices</b>, and then <b class="key">Next choice</b> for each one. End with <b class="key">Show all six choices</b>.</figcaption></figure>
+<figure><img src="controller-help/four-pick.jpg" alt="Controller: Tap the 4 they pick"><figcaption><strong>41. Tap the 4 they pick</strong> Only you see FACT and BLUFF here. Tap a choice again to take it back.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/four-opinions.jpg" alt="Controller: The Bluffers speak"><figcaption><strong>42. The Bluffers speak</strong> Let each Bluffer say something about the picks. Then tap <b class="key">Start 30 seconds</b>.</figcaption></figure>
+<figure><img src="controller-help/four-last.jpg" alt="Controller: The last chance"><figcaption><strong>43. The last chance</strong> The team can change its picks. Tap a pick to take it back, then tap the new one. Then tap <b class="key">Start revealing</b>.</figcaption></figure>
+<figure><img src="controller-help/four-reveal.jpg" alt="Controller: Reveal one by one"><figcaption><strong>44. Reveal one by one</strong> The yellow button knows the best order. It keeps the most exciting one for the end. Then tap <b class="key">Show the prize ladder</b>.</figcaption></figure>
+</div>
+<h2>The prize ladder and the final question</h2>
+<div class="row">
+<figure><img src="controller-help/jackpot.jpg" alt="Controller: Show the jackpot"><figcaption><strong>45. Show the jackpot</strong> Tap <b class="key">Show the jackpot</b>, and then the yellow button to open the prize ladder.</figcaption></figure>
+<figure><img src="controller-help/ladder.jpg" alt="Controller: Light up the prizes"><figcaption><strong>46. Light up the prizes</strong> Each tap lights up one prize. The game knows how many answers were right. <b class="key">Light up all</b> does it in one tap.</figcaption></figure>
+<figure><img src="controller-help/away.jpg" alt="Controller: Go away, or all the way?"><figcaption><strong>47. Go away, or all the way?</strong> Only in Final Four, with 4 out of 4. <b class="key">Go away</b> keeps the prize. <b class="key">All the way</b> plays one last question.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/final.jpg" alt="Controller: One last question"><figcaption><strong>48. One last question</strong> Explain the risk: right wins the jackpot, wrong keeps only half. Then tap <b class="key">Show the final question</b>.</figcaption></figure>
+<figure><img src="controller-help/bonus-pick.jpg" alt="Controller: Their final answer"><figcaption><strong>49. Their final answer</strong> Read the question. Only one choice is a FACT. Tap their answer, then <b class="key">Start revealing</b>.</figcaption></figure>
+<figure><img src="controller-help/bonus-end.jpg" alt="Controller: Was it right?"><figcaption><strong>50. Was it right?</strong> Reveal the choices with the yellow button. Then tap <b class="key">Show what they won</b>. On the next step, tap it again.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/won.jpg" alt="Controller: The prize"><figcaption><strong>51. The prize</strong> Congratulate the team. Then tap <b class="key">Finish the show</b>.</figcaption></figure>
+<figure><img src="controller-help/end.jpg" alt="Controller: The end"><figcaption><strong>52. The end</strong> Thank everyone. <b class="key">Final Four again</b> and <b class="key">Top 10 again</b> let another team play for the prize.</figcaption></figure>
+<aside><h3>Not in Final Four, or not 4 out of 4?</h3><p>There is no final question. Light up the prizes, and tap the yellow button to show what they won.</p><p>You can change the prizes in <strong>Questions and prizes</strong>, under <strong>Jackpot</strong>.</p></aside>
+</div>
+<h2 class="new">Everything else, and Scenes</h2>
+<p>Tap <b class="key">Everything else</b> or <b class="key">Scenes</b> on any step. <b class="key">Close</b> or <b class="key">Back</b> brings you back to the same step.</p>
+<div class="row">
+<figure><img src="controller-help/more.jpg" alt="Controller: The menu"><figcaption><strong>53. The menu</strong> Everything you need now and then. <b class="key">Restart Top 10…</b> restarts only the game you are in, so its name changes.</figcaption></figure>
+<figure><img src="controller-help/sheet-scores.jpg" alt="Controller: Scores"><figcaption><strong>54. Scores</strong> Choose the points for each tap, then tap plus or minus next to a team. <b class="key">Undo points</b> takes back only points. <b class="key">Edit teams</b> changes the names.</figcaption></figure>
+<figure><img src="controller-help/sheet-timer.jpg" alt="Controller: Timer"><figcaption><strong>55. Timer</strong> A clock on the big screen, for any moment. While it runs, <b class="key">Pause</b> is on your step. To remove it, come back here and tap <b class="key">Stop the timer</b>.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/sheet-jump.jpg" alt="Controller: Scenes"><figcaption><strong>56. Scenes</strong> Tap <b class="key">Scenes</b> at the bottom of any step, then any part. It opens on the big screen right away. The points are kept.</figcaption></figure>
+<figure><img src="controller-help/sheet-questions.jpg" alt="Controller: Questions and prizes"><figcaption><strong>57. Questions and prizes</strong> Choose a game, type your own questions, and tap <b class="key">Save</b>. Nothing changes on the big screen before you save.</figcaption></figure>
+<figure><img src="controller-help/sheet-phones.jpg" alt="Controller: Connect another phone"><figcaption><strong>58. Connect another phone</strong> Tap <b class="key">Show a code for another phone</b>. Up to 4 phones can control the show. Never let players scan this code.</figcaption></figure>
+</div>
+<div class="row">
+<figure><img src="controller-help/restart-all.jpg" alt="Controller: Restart all games"><figcaption><strong>59. Restart all games</strong> For a new class. Every round starts again with 3 teams at 0 points. Your questions are kept. Tap the red button to agree.</figcaption></figure>
+<figure><img src="controller-help/lost.jpg" alt="Controller: Connection lost"><figcaption><strong>60. Connection lost</strong> Wait: the phone tries again by itself and comes back to the same step. The big screen keeps showing the show.</figcaption></figure>
+<aside><h3>No phone at all?</h3><p>On the computer, press <strong>M</strong> for a menu with all parts of the show.</p><p>Press <strong>Q</strong> to show the code for the host again.</p><p>Press the <strong>full stop</strong> key to make the big screen black, and again to bring it back.</p></aside>
+</div>
+<h2 class="new">What the messages mean</h2>
+<table><tr><th style="width:42%">Your phone says</th><th>What to do</th></tr>
+<tr><td><strong>The sound is off</strong></td><td>Click once on the big screen with the computer’s mouse.</td></tr>
+<tr><td><strong>The big screen is not open</strong></td><td>Go to the computer and open the Celebrity Bluff page again. The phone goes on by itself.</td></tr>
+<tr><td><strong>The screen is black</strong></td><td>The class sees nothing. Tap <b class="key">Show the screen</b>.</td></tr>
+<tr><td><strong>The screen had just changed. Look, then press again.</strong></td><td>Something changed just before your tap, so nothing was done. Look at the step and tap again.</td></tr>
+<tr><td><strong>The page is still opening. Press again in a moment.</strong></td><td>Wait a second, then tap again.</td></tr>
+<tr><td><strong>That may not have arrived. Look at the big screen before you press again.</strong></td><td>The Wi-Fi was weak. Check the big screen first, so you do not do it twice.</td></tr>
+<tr><td><strong>There is nothing to undo.</strong></td><td>You are back at the first thing you did.</td></tr>
+<tr><td><strong>This code is too old</strong></td><td>A code works for less than a minute. Scan the one that is on the big screen now.</td></tr>
+<tr><td><strong>This code was already used</strong></td><td>Each code connects one phone. Scan the new code on the big screen.</td></tr>
+<tr><td><strong>Four controllers are already connected</strong></td><td>On the computer, press M and remove one of them. Then scan again.</td></tr>
+<tr><td><strong>The show cannot be reached</strong></td><td>Use the same Wi-Fi as the computer, and turn mobile data off on the phone.</td></tr>
+<tr><td><strong>The show was started again</strong></td><td>Scan the new code on the big screen.</td></tr>
+</table>
+<div class="rule"><p><strong>Try it before the show.</strong> Play one square and one word with your real phones on the real Wi-Fi, and check the sound. Then tap <strong>Restart all games…</strong> in <strong>Everything else</strong>.</p></div>
+</body></html>

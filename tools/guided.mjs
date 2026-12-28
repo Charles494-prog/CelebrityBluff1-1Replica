@@ -66,18 +66,19 @@ export function asHost(page, { shots = null } = {}) {
       await page.locator('#undo:enabled').click({ timeout: 8_000 });
     },
     async sheet(...names) {
-      await page.locator('#more:enabled').click();
-      for (const name of names) await page.locator('#sheet-body').getByRole('button', { name }).first().click();
+      const isScenes = names[0] === 'Scenes';
+      await page.locator(isScenes ? '#scenes:enabled' : '#more:enabled').click();
+      for (const name of isScenes ? names.slice(1) : names) await page.locator('#sheet-body').getByRole('button', { name }).first().click();
     },
     async close() {
       while (await page.locator('#sheet:not([hidden])').count()) {
-        await page.locator('#sheet-back').click();
+        await page.locator('#sheet-back').click({ timeout: 1_500 }).catch(() => {});
         await pause(150);
       }
     },
     async jump(name) {
       await ready();
-      await host.sheet('Go to another part');
+      await host.sheet('Scenes');
       await page.locator('#sheet-body .jump').getByRole('button', { name, exact: true }).click();
       await page.locator('#step:not([hidden]):not([data-step="loading"])').waitFor();
       await pause(300);

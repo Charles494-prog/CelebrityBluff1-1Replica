@@ -1,4 +1,5 @@
 import { AMOUNTS, BIGGEST_AMOUNT, LONGEST_NAME } from '../game/scoreboard-data.js';
+import { pesos } from '../game/jackpot-content.js';
 import { cleanName, readAmount } from '../game/scoreboard-rules.js';
 import { partOf } from './guide.js';
 import { icon } from './icons.js';
@@ -15,7 +16,7 @@ export const TITLES = {
   scores: 'Scores',
   teams: 'Edit teams',
   timer: 'Timer',
-  jump: 'Go to another part',
+  jump: 'Scenes',
   questions: 'Questions and prizes',
   phones: 'Connect another phone',
   buzzers: 'Players’ buzzer code',
@@ -78,7 +79,6 @@ export function createSheets(tools, view) {
         { class: 'menu' },
         row('score', 'Scores', 'Give or take points, change team names', () => open('scores')),
         row('timer', 'Timer', !timer ? 'Off' : timer.left === 0 ? 'Time is up' : `${timer.running ? 'Running' : 'Paused'}, ${timer.total} seconds`, () => open('timer')),
-        row('jump', 'Go to another part', `Now: ${page?.label ?? 'nothing yet'}`, () => open('jump')),
         row('ask', 'Questions and prizes', 'The class never sees this page', () => open('questions')),
         ...(network ? [row('phone', 'Connect another phone', `${guests.length} ${guests.length === 1 ? 'phone' : 'phones'} connected`, () => open('phones'))] : []),
         make('div', { class: 'way' }, make('p', {}, icon('bell'), 'Word War answers'), view.drawWays()),
@@ -139,7 +139,7 @@ export function createSheets(tools, view) {
   }
 
   function jump({ stage, missing }) {
-    return [make('p', { class: 'hint' }, 'The big screen changes right away. Points are kept.'), make('div', { class: 'jump' }, ...ROUNDS.map(({ name, pages }) => make('section', {}, make('h2', {}, name === 'Intro' ? 'Opening' : name), ...pages.map(({ id, label }) => {
+    return [make('p', { class: 'hint' }, `The big screen changes right away. Points are kept.${stage.page ? ` Now: ${findPage(stage.page).label}.` : ''}`), ...(stage.page && stage.page !== 'jackpot' ? [view.wired({ command: { type: 'guide', action: 'peek' }, off: missing.includes('jackpot'), leave: true }, 'pick', make('span', {}, 'Show the jackpot prize', make('small', {}, `${pesos(stage.prizes.prize)}. Then one tap brings you back.`)), icon('chev', 'chev'))] : []), make('div', { class: 'jump' }, ...ROUNDS.map(({ name, pages }) => make('section', {}, make('h2', {}, name === 'Intro' ? 'Opening' : name), ...pages.map(({ id, label }) => {
       const node = view.wired({ command: { type: 'page', page: id }, off: missing.includes(id), leave: true }, '', label);
       if (id === stage.page) node.setAttribute('aria-current', 'true');
       return node;
@@ -178,7 +178,7 @@ export function createSheets(tools, view) {
         'div',
         { class: 'body' },
         make('div', { class: 'menu' }, ...teams),
-        make('p', { class: 'hint' }, 'New phone for a team? Free its place, then scan.'),
+        make('p', { class: 'hint' }, 'One phone for each team. To change a team’s phone, free its place, then scan with the new one.'),
         view.drawSecond({ label: 'Raise hands instead', buzz: 'mode:hands', leave: true }),
         make('h2', {}, 'Seconds to answer'),
         make('div', { class: 'seg', role: 'group', 'aria-label': 'Seconds to answer' }, ...[3, 5, 7, 10, 15].map((time) => view.wired({ on: time === buzzer.seconds, buzz: `seconds:${time}` }, '', String(time)))),

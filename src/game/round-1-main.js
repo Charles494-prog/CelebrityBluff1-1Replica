@@ -5,7 +5,7 @@ import { round1 } from './round-1-content.js';
 import { BOARDS, CARD_BACK, CARD_FACE, OVAL, SOUNDS } from './round-1-data.js';
 import { drawFace } from './round-1-face.js';
 import { squarePlay } from './plays.js';
-import { groupOf, keyOf } from './round-1-groups.js';
+import { chosenTeam, groupOf, keyOf } from './round-1-groups.js';
 import { createRules } from './round-1-rules.js';
 import { createReader } from './scoreboard-saved.js';
 import { wordShape } from './word-shapes.js';
@@ -48,10 +48,11 @@ function showTable(board, state, before, moving) {
     board.replaceChildren(table);
   }
   const { cards } = boards[state.board];
+  const hasTeam = chosenTeam(state, scores()) !== null;
   table.classList.toggle('passing', state.step === 'show' && state.shown > 0);
   [...table.children].forEach((node, i) => {
     const used = state.used.includes(i);
-    const open = state.step === 'board' && !used;
+    const open = state.step === 'board' && hasTeam && !used;
     node.classList.toggle('big', state.step === 'show' && state.shown === i);
     node.classList.toggle('used', used);
     node.classList.toggle('turning', moving && used && before?.card === i);

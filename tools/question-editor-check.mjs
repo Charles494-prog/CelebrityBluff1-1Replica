@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { createReport, withShow } from './guided.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const out = `${root}/.verify/2026-12-26-guided-controller/editor`;
+const out = `${root}/.verify/2026-12-29-0.1.1/question-editor`;
 mkdirSync(out, { recursive: true });
 const { say, end } = createReport();
 
@@ -46,11 +46,12 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5212, args: ['
   await main();
   await at('squares-shown');
   await main();
+  await at('who');
+  await press('TEAM 1');
   await at('pick');
   await shot(desk, '06-controller-cards');
   await press(/SUPER BAGAL/);
-  await at('who');
-  await host.pick('TEAM 1');
+  await at('card');
   await screen.waitForTimeout(900);
   await shot(screen, '07-screen-new-wide-card');
   await press('Show the question');
@@ -123,10 +124,20 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5212, args: ['
   await screen.waitForTimeout(1_500);
   await open('Final Four');
   await desk.getByLabel('Name of the topic').fill('BAGONG TOPIC');
-  await desk.locator('.form textarea').first().fill('Alin sa mga ito ang tama?');
-  await desk.getByLabel('Choice 1', { exact: true }).first().fill('Bagong sagot');
-  await sheet.getByRole('button', { name: 'BLUFF', exact: true }).first().click();
+  await desk.getByLabel('Main question').fill('Alin sa mga ito ang tama?');
+  say('4 right boxes and 2 wrong boxes', await sheet.locator('.answers.right input').count() === 4 && await sheet.locator('.answers.wrong input').count() === 2);
+  say('no FACT or BLUFF switch is left in Final Four', await sheet.getByRole('button', { name: /^(FACT|BLUFF)$/ }).count() === 0);
+  await sheet.locator('.answers.right input').nth(1).fill('Bagong huling sagot');
+  await sheet.locator('.answers.wrong input').first().fill('Bagong sagot');
   await shot(desk, '21-controller-final-four');
+  await edit('Final question', true);
+  await desk.getByLabel('Final question', { exact: true }).last().fill('Ano ang bagong huling tanong?');
+  const ones = sheet.locator('.one');
+  say('the final choices are the 4 right answers', (await ones.allTextContents()).some((text) => text.includes('Bagong huling sagot')) && await ones.count() === 4);
+  for (let i = 0; i < 4; i += 1) await ones.nth(i).click();
+  await ones.filter({ hasText: 'Bagong huling sagot' }).click();
+  say('only one final answer can be right', await sheet.locator('.one[aria-pressed="true"]').count() === 1);
+  await shot(desk, '21-controller-final-question');
   await edit('Save', true);
   await screen.waitForTimeout(500);
   say('Final Four changes while it is open', await show.locator('.topic').first().textContent() === 'BAGONG TOPIC');
@@ -145,6 +156,26 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5212, args: ['
   const stamp = show.locator('.stamp');
   say('the new choice is a BLUFF', (await stamp.locator('svg[aria-label="BLUFF"]').count()) + (await stamp.filter({ hasText: 'BLUFF' }).count()) > 0);
   await shot(screen, '22-screen-final-four');
+  await screen.waitForTimeout(400);
+  await screen.evaluate(() => { const { game } = document.getElementById('frame').contentWindow; return game.restart(); });
+  await at('topics');
+  await host.pick('BAGONG TOPIC');
+  await main();
+  await main();
+  await at('four-intro');
+  for (let i = 0; i < 6; i += 1) await main();
+  await at('four-pick');
+  for (const text of ['How to Draw', 'Bagong huling sagot', 'How to Kiss', 'How to get 6 packs']) await host.pick(text);
+  await press('Start revealing now');
+  await at('four-reveal');
+  while (await host.key() === 'four-reveal') { await main(); await screen.waitForTimeout(700); }
+  await at('four-end');
+  if (await desk.getByRole('button', { name: 'Final question right away' }).count()) await press('Final question right away');
+  if (await host.key() === 'bonus-pick') {
+    await screen.waitForTimeout(700);
+    say('the big screen shows the new final question and choice', (await show.locator('.title').last().textContent()).includes('bagong huling tanong') && (await show.locator('.choice').allTextContents()).some((text) => text.includes('Bagong huling sagot')));
+    await shot(screen, '22-screen-final-question');
+  } else say('the final question was reached', false, await host.key());
 
   for (const [width, height, size] of [[390, 844, 'phone'], [320, 568, 'narrow'], [844, 390, 'landscape']]) {
     await desk.setViewportSize({ width, height });

@@ -31,7 +31,7 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5218, args: ['
     await sheet.getByRole('button', { name }).click();
   };
   await points.sheet('Scores');
-  await scenes.sheet('Go to another part');
+  await scenes.sheet('Scenes');
   await shot(scenes.page, '03-phone-one-scenes');
   await scenes.page.locator('#sheet-body .jump').getByRole('button', { name: 'Jackpot', exact: true }).click();
   await screen.locator('#frame[src^="/game-jackpot"]').waitFor();

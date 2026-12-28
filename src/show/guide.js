@@ -111,16 +111,57 @@ function openingStep(state) {
   const first = stage.teams[0]?.name ?? 'the first team';
   const same = { small: 'The big screen stays the same' };
   const base = { part: 'Opening' };
+  const ideas = (title, ...list) => [{ type: 'ideas', title, list }];
   if (stage.talk === 'players') {
-    return { ...base, key: 'players', at: 'Step 2 of 4', title: 'Introduce the players', hint: 'One team at a time. Let the class clap.', say: quote(`Let’s meet our players! Please welcome ${first}!`), main: button('Next: the Bluffers', talk('bluffers'), same) };
+    return {
+      ...base,
+      key: 'players',
+      at: 'Step 2 of 5',
+      title: 'Introduce the players',
+      hint: 'Take your time. One team at a time, in your own style.',
+      say: quote(`Let’s meet our players! Please welcome ${first}!`),
+      after: ideas('Ideas for your own spiel', 'What is special about this team? Build your spiel on that.', 'For example, they are pop stars: “Ang mga nagniningning na bituin!”', 'Ask their names, joke with them, and let the class clap.'),
+      main: button('Next: the Bluffers', talk('bluffers'), same),
+    };
   }
   if (stage.talk === 'bluffers') {
-    return { ...base, key: 'bluffers', at: 'Step 3 of 4', title: 'Introduce the Bluffers', hint: 'Then call each of the three by their own name.', say: quote('And now, the ones you should not trust: our Bluffers / Gangnamamam’s!'), main: button('Next: start Round 1', talk('ready'), same) };
+    return {
+      ...base,
+      key: 'bluffers',
+      at: 'Step 3 of 5',
+      title: 'Introduce the Bluffers',
+      hint: 'Take your time. Call each of the three by their own name.',
+      say: quote('And now, the ones you should not trust: our Bluffers / Gangnamamam’s!'),
+      after: ideas('Ideas for your own spiel', 'Do they wear a costume? Joke about it and guess who they are.', 'For example, a cosplayer: “Wait, let me guess… sino ka ba talaga?”', 'Let each Bluffer answer, pose or tell a joke.'),
+      main: button('Next: the jackpot', talk('jackpot'), same),
+    };
+  }
+  if (stage.talk === 'jackpot') {
+    return {
+      ...base,
+      key: 'show-jackpot',
+      at: 'Step 4 of 5',
+      title: 'Show the jackpot',
+      hint: 'Now the class sees what the teams play for.',
+      say: quote('And what do our players play for? Let’s see the jackpot!'),
+      main: button('Show the jackpot prize', guide('peek'), { small: pesos(stage.prizes.prize) }),
+      more: [button('Skip the jackpot', talk('ready'))],
+    };
   }
   if (stage.talk === 'ready') {
-    return { ...base, key: 'ready', at: 'Step 4 of 4', title: 'Start Round 1', say: quote('Are you ready? This is Round 1, and this is Fact or Bluff!'), main: pageButton(state, 'fact-or-bluff-intro', 'Play the Round 1 intro', { small: 'After it, you open Round 1' }) };
+    return { ...base, key: 'ready', at: 'Step 5 of 5', title: 'Start Round 1', say: quote('Are you ready? This is Round 1, and this is Fact or Bluff!'), main: pageButton(state, 'fact-or-bluff-intro', 'Play the Round 1 intro', { small: 'After it, you open Round 1' }) };
   }
-  return { ...base, key: 'welcome', at: 'Step 1 of 4', title: 'Welcome everyone', say: quote('Hello, everyone! Welcome to Celebrity Bluff!'), main: button('Next: the players', talk('players'), same), more: [button('Play again', { type: 'replay' })] };
+  return {
+    ...base,
+    key: 'welcome',
+    at: 'Step 1 of 5',
+    title: 'Welcome everyone',
+    hint: 'The words on this phone are only ideas. Use your own spiels and script if you like.',
+    say: quote('Hello, everyone! Welcome to Celebrity Bluff!'),
+    after: ideas('Make the opening your own', 'It can be long. Greet the class, the teachers and the guests.', 'Tell them how it works: is it a FACT, or is it a BLUFF?'),
+    main: button('Next: the players', talk('players'), same),
+    more: [button('Play again', { type: 'replay' })],
+  };
 }
 
 const NEXT_INTRO = { 'fact-or-bluff-intro': 'fact-or-bluff', 'word-war-intro': 'word-war', 'top-10-intro': 'top-10', 'final-four-intro': 'final-four' };
@@ -225,23 +266,6 @@ function squareStep(state) {
     return { ...base, key: 'squares', at, title: 'Show the squares', hint: 'One tap shows one square. Read its title aloud.', say: quote(play.shown < 0 ? 'Bluff board, please reveal the squares!' : `${play.cards[play.shown].title} And the next one is…`), main: button(`Show ${next.title}`, act('show-next'), { small: `Square ${play.shown + 2} of ${count}` }) };
   }
 
-  if (play.step === 'board') {
-    const skip = action('next-board');
-    if (played === count) {
-      if (!skip) return outStep(state);
-      return { ...base, key: 'set-over', at: set, title: 'All squares are played', hint: 'Every team can play again in the next set.', body: [standing(stage.teams)], say: quote('New squares, please! Bluff board, are you ready?'), main: button(inSquares(skip.label), act(skip.id)) };
-    }
-    return {
-      ...base,
-      key: 'pick',
-      title: 'Tap the square the team chose',
-      say: quote(played ? 'Who wants to go next? Choose your square!' : 'Who wants to go first? Choose your square!'),
-      choices: play.cards.map(({ title, points: amount, used }, i) => (used ? { label: title, side: 'Played', off: true } : button(title, act(`open-${i + 1}`), { side: points(amount) }))),
-      more: skip ? [button(inSquares(skip.label), act(skip.id))] : [],
-    };
-  }
-
-  const card = play.cards[play.card];
   const group = groupStep(stage);
   const team = group?.name ?? '';
   const choices = (group?.choices ?? []).map((choice) => ({
@@ -253,17 +277,42 @@ function squareStep(state) {
     side: choice.played ? 'Played' : '',
   }));
   const change = group?.canChange && !group.isNeeded ? [{ label: 'Change the team', open: 'group' }] : [];
-  const whoHint = `${card.title}, ${points(card.points)}`;
-  if (play.step === 'card' || group?.isNeeded) {
+
+  if (play.step === 'board') {
+    const skip = action('next-board');
+    if (played === count) {
+      if (!skip) return outStep(state);
+      return { ...base, key: 'set-over', at: set, title: 'All squares are played', hint: 'Every team can play again in the next set.', body: [standing(stage.teams)], say: quote('New squares, please! Bluff board, are you ready?'), main: button(inSquares(skip.label), act(skip.id)) };
+    }
+    const more = skip ? [button(inSquares(skip.label), act(skip.id))] : [];
+    if (!team) {
+      return {
+        ...base,
+        key: 'who',
+        title: 'Which team plays now?',
+        hint: 'Choose the team first. Then they choose a square.',
+        say: quote(played ? 'Which team wants to go next?' : 'Which team wants to go first?'),
+        choices,
+        more,
+      };
+    }
     return {
       ...base,
-      key: 'who',
-      title: 'Who plays this square?',
-      hint: whoHint,
-      body: [{ type: 'choices', choices }],
-      say: quote(team ? `${team}, choose one Bluffer to answer for you!` : 'Which team wants this square?'),
-      main: team ? button('Show the question', act('question')) : wait('Choose a team first', 'Then you can show the question'),
+      key: 'pick',
+      group: choices,
+      title: `Tap the square ${team} chose`,
+      say: quote(`${team}, choose your square!`),
+      choices: play.cards.map(({ title, points: amount, used }, i) => (used ? { label: title, side: 'Played', off: true } : button(title, act(`open-${i + 1}`), { side: points(amount) }))),
+      more: [...change, ...more],
     };
+  }
+
+  const card = play.cards[play.card];
+  if (group?.isNeeded) {
+    return { ...base, key: 'who', title: 'Which team plays this square?', hint: `${card.title}, ${points(card.points)}`, say: quote('Which team wants this square?'), choices };
+  }
+  if (play.step === 'card') {
+    return { ...base, key: 'card', group: choices, title: `${team} plays ${card.title}`, hint: points(card.points), say: quote(`${team}, choose one Bluffer to answer for you!`), main: button('Show the question', act('question')), more: change };
   }
   if (play.step === 'question') {
     if (place === 'answers') {
@@ -530,7 +579,7 @@ function fourStep(state) {
   if (play.step === 'topics') {
     const chosen = play.topics.find((topic) => topic.chosen);
     const choices = play.topics.map(({ name, used, chosen: on }, i) => button(name, act(`topic-${i}`), { on, still: on, side: used ? 'Played' : '' }));
-    return { ...base, key: 'topics', at: 'Choose a topic', title: 'Which topic do they choose?', hint: chosen ? 'Tap another one to change it.' : 'Read the three topics aloud.', body: [{ type: 'choices', choices }], say: quote(chosen ? `${chosen.name}! Let’s see the question!` : 'Here are your three topics. Choose one!'), main: chosen ? button('Show the question', act('question')) : wait('Tap their topic first') };
+    return { ...base, key: 'topics', at: 'Choose a topic', title: 'Which topic do they choose?', hint: chosen ? 'Tap another one to change it.' : `Read the ${play.topics.length === 1 ? 'topic' : 'topics'} aloud.`, body: [{ type: 'choices', choices }], say: quote(chosen ? `${chosen.name}! Let’s see the question!` : play.topics.length === 1 ? 'Here is your topic!' : `Here are your ${play.topics.length} topics. Choose one!`), main: chosen ? button('Show the question', act('question')) : wait('Tap their topic first') };
   }
   if (play.step === 'question') return { ...base, key: 'four-question', at: 'The question', title: 'Read the question aloud', say: quote(play.question), main: button('Introduce the choices', act('next'), { small: 'Six choices, one by one' }) };
   if (play.step === 'intro') {
@@ -596,6 +645,9 @@ function prizeStep(state) {
   const base = { part: 'Prizes' };
   const action = (id) => actions.find((one) => one.id === id);
   const main = actions.find((one) => one.main);
+  if (stage.peek) {
+    return { ...base, key: 'peek', at: 'Only a look', title: 'The jackpot is showing', hint: 'Your game waits at the same place. Points stay the same.', say: quote(`This is what you play for: ${pesos(prizes.prize)}!`), main: button(`Back to: ${findPage(stage.peek).label}`, guide('return'), { small: 'You go on where you stopped' }) };
+  }
   const who = finalist(stage);
   const games = [pageButton(state, 'final-four', 'Go to: Final Four'), pageButton(state, 'top-10', 'Go to: Top 10')];
   const name = play.game === 'four' ? 'Final Four' : 'Top 10';

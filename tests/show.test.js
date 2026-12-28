@@ -7,7 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { createCodes } from '../server/codes.js';
 import { deviceName } from '../server/guests.js';
 import { allowCommand, firewallState, listNetworks, subnetOf } from '../server/network.js';
-import { createConfirm, createDesk } from '../src/show/desk.js';
+import { createCalls, createConfirm, createDesk, isCall } from '../src/show/desk.js';
 import { openStream, post, randomId } from '../src/show/link.js';
 import { PAGES } from '../src/show/pages.js';
 
@@ -127,4 +127,65 @@ test('the firewall setting is read, never changed', () => {
   assert.equal(firewallState(file), 'off');
   assert.equal(firewallState(join(folder, 'none')), 'unknown');
   rmSync(folder, { recursive: true });
+});
+
+const topTen = (more = {}) => ({ page: 'top-10', rev: 'r0', play: { step: 'play', at: 0, list: ['a', 'b', 'c'] }, ...more });
+const callFact = { type: 'act', action: 'fact' };
+
+function slowTopTen(trip) {
+  let stage = topTen();
+  const kept = [];
+  const failed = [];
+  const calls = createCalls({
+    rest: 1,
+    quiet: 40,
+    patience: 200,
+    stage: () => stage,
+    onFail: (reason) => failed.push(reason),
+    async send(command, rev) {
+      await new Promise((done) => setTimeout(done, trip));
+      if (rev !== stage.rev) return { ok: false, reason: 'changed' };
+      kept.push([stage.play.at, command.action]);
+      const at = stage.play.at + 1;
+      stage = topTen({ rev: `r${at}`, play: { ...stage.play, at: Math.min(at, 2), step: at > 2 ? 'review' : 'play' } });
+      return { ok: true };
+    },
+  });
+  return { calls, kept, failed, set: (next) => { stage = next; }, get stage() { return stage; } };
+}
+const rest = (time) => new Promise((done) => setTimeout(done, time));
+
+test('Top 10: quick answers all count, each for the statement that was shown', async () => {
+  const { calls, kept, failed } = slowTopTen(120);
+  assert.equal(calls.press(callFact), true);
+  assert.equal(calls.seen(topTen()).play.at, 1);
+  assert.equal(calls.press(callFact), false);
+  await rest(60);
+  assert.equal(calls.press({ type: 'act', action: 'bluff' }), true);
+  await rest(60);
+  assert.equal(calls.press(callFact), true);
+  await rest(60);
+  assert.equal(calls.press(callFact), false);
+  await calls.work;
+  assert.deepEqual(kept, [[0, 'fact'], [1, 'bluff'], [2, 'fact']]);
+  assert.deepEqual(failed, []);
+});
+
+test('Top 10: a failed answer drops the ones after it and says so', async () => {
+  const show = slowTopTen(80);
+  show.calls.press(callFact);
+  await rest(50);
+  show.calls.press(callFact);
+  show.set(topTen({ rev: 'other' }));
+  await show.calls.work;
+  assert.deepEqual(show.kept, []);
+  assert.deepEqual(show.failed, ['changed']);
+  assert.equal(show.calls.seen(show.stage).play.at, 0);
+});
+
+test('only FACT and BLUFF of a running Top 10 are quick answers', () => {
+  assert.equal(isCall(topTen(), callFact), true);
+  assert.equal(isCall(topTen(), { type: 'undo' }), false);
+  assert.equal(isCall(topTen({ page: 'fact-or-bluff' }), callFact), false);
+  assert.equal(isCall(topTen({ play: { step: 'review' } }), callFact), false);
 });

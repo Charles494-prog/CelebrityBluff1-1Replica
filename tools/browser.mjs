@@ -25,7 +25,6 @@ export async function withBrowser(run, args = []) {
 
 export async function openScene(page, label) {
   await page.waitForTimeout(560);
-  await page.locator('#more:enabled').click();
-  await page.locator('#sheet-body').getByRole('button', { name: 'Go to another part' }).click();
+  await page.locator('#scenes:enabled').click();
   await page.locator('#sheet-body .jump').getByRole('button', { name: label, exact: true }).click();
 }

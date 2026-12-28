@@ -44,6 +44,10 @@ function sized(node, wide, tall) {
 
 function buildTopics() {
   const list = make('div', 'scene topics');
+  const rows = topics.length > 4 ? Math.ceil(topics.length / 2) : topics.length;
+  list.classList.toggle('pairs', topics.length > 4);
+  list.style.setProperty('--rows', rows);
+  list.style.setProperty('--tall', Math.max(rows, 3));
   topics.forEach(({ name }) => list.append(sized(make('div', 'topic', name), 5, 9.5)));
   return list;
 }
@@ -201,8 +205,20 @@ game.answer = () => (game.state.phase === 'intro' ? choicesOf(game.state)[game.s
 
 game.play = () => fourPlay(game.state, topics);
 
+game.clock = (on) => {
+  const { classList } = document.documentElement;
+  if (classList.contains('with-clock') === Boolean(on)) return;
+  classList.toggle('with-clock', Boolean(on));
+  fitAll();
+};
+
 game.refresh = async () => {
+  const count = topics.length;
   topics = await loadQuestions('round-3', finalFour, topics);
   sceneName = '';
+  if (topics.length < count) {
+    game.restart();
+    return;
+  }
   view(document.getElementById('board'), game.state, { before: null, cause: 'open' });
 };

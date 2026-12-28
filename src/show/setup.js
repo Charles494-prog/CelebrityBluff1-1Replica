@@ -68,9 +68,12 @@ function createEditor({ form, note, root, isShown }) {
     draw();
   }
 
+  const tabName = (i) => form.nameOf?.(draft[i]) || `${form.noun} ${i + 1}`;
+
   function drawBar() {
     if (!bar.save) return;
     const changed = isChanged();
+    if (form.nameOf) bar.tabs?.forEach((node, i) => { node.textContent = tabName(i); });
     bar.save.disabled = busy || !changed;
     bar.save.textContent = busy ? 'Saving…' : 'Save';
     bar.discard.hidden = !changed;
@@ -136,10 +139,11 @@ function createEditor({ form, note, root, isShown }) {
 
   function drawTabs() {
     const tabs = make('div', { class: 'sets', role: 'group', 'aria-label': `${form.noun}s` });
-    draft.forEach((_, i) => {
+    bar.tabs = draft.map((_, i) => {
       const isWrong = problems.some((problem) => problem.set === i);
-      tabs.append(make('button', { 'aria-pressed': String(i === set), class: isWrong ? 'has-problem' : '', onclick() { settle(); go(i); } }, `${form.noun} ${i + 1}`));
+      return make('button', { 'aria-pressed': String(i === set), class: isWrong ? 'has-problem' : '', onclick() { settle(); go(i); } }, tabName(i));
     });
+    tabs.append(...bar.tabs);
     if (draft.length < content.most) {
       tabs.append(make('button', { class: 'quiet', onclick() {
         settle();

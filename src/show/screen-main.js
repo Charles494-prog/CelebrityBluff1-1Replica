@@ -92,6 +92,7 @@ const player = createPlayer({
   cover: find('cover'),
   idle: find('idle'),
   tellBuzzer: (action) => buzzer.press(action),
+  isReady: () => !gate.open,
   onKey: pressed,
   onMove: moved,
   onChange(next) {

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { createReport, withShow } from './guided.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const out = `${root}/.verify/2026-12-26-guided-controller/top-10`;
+const out = `${root}/.verify/2026-12-29-0.1.1/top-10`;
 mkdirSync(out, { recursive: true });
 const { say, end } = createReport();
 
@@ -23,13 +23,13 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5214, args: ['
   await at('start');
   say('no list of parts on the first step', !await phone.locator('.jump').count());
   await shot(phone, '02-phone-start');
-  await host.sheet('Go to another part');
+  await host.sheet('Scenes');
   await shot(phone, '03-phone-parts');
   await host.close();
   await host.jump('Celebrity Bluff screen');
   await screen.locator('#frame[src^="/index"]').waitFor();
   await screen.waitForTimeout(800);
-  await host.sheet('Go to another part');
+  await host.sheet('Scenes');
   const watching = screen.evaluate(() => new Promise((done) => {
     const sizes = new Set();
     const until = performance.now() + 4_000;
@@ -126,6 +126,7 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5214, args: ['
   say('the controller lists right and wrong', right + wrong === 10, `${right} right, ${wrong} wrong`);
   say('the landing page is back while the host chooses', await show.locator('.landing').isVisible());
   await shot(phone, '12-phone-right-and-wrong');
+  await wait(700);
   await phone.locator('#body .reveal button', { hasText: '1. Mas mabigat' }).click();
   await at('ten-open');
   await wait(800);
@@ -147,14 +148,10 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5214, args: ['
   await screen.setViewportSize({ width: 1280, height: 720 });
   await phone.setViewportSize({ width: 1120, height: 760 });
   await shot(phone, '17-computer-step');
-  await host.sheet('Go to another part');
+  await host.sheet('Scenes');
   await shot(phone, '18-computer-parts');
   await host.close();
   say('the timer leaves when the answers are opened', !await screen.locator('#timer').isVisible());
-  await host.sheet('Timer');
-  await sheet.getByRole('button', { name: /^Start \d+ seconds/ }).click();
-  await wait();
-  await host.close();
   for (const [name, file] of [['Round 2 game', 'round-2-game'], ['Final Four game', 'game-round-3'], ['Scoreboard', 'game-scoreboard'], ['Round 1 game', 'game-round-1']]) {
     await host.jump(name);
     await screen.locator(`#frame[src^="/${file}"]`).waitFor();
@@ -165,7 +162,12 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5214, args: ['
       await main();
       await screen.waitForTimeout(1_200);
     }
-    say(`the timer stays on ${name}`, await screen.locator('#timer').isVisible());
+    say(`no old timer comes along to ${name}`, !await screen.locator('#timer').isVisible());
+    await host.sheet('Timer');
+    await sheet.getByRole('button', { name: /^Start \d+ seconds/ }).click();
+    await wait();
+    await host.close();
+    say(`a new timer shows on ${name}`, await screen.locator('#timer').isVisible());
     await shot(screen, `20-timer-${file}`);
   }
   say('no errors in any page', !problems.length, problems.join(' | '));

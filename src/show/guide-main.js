@@ -1,6 +1,6 @@
 import { createBuzzerHost } from '../buzzer/host.js';
 import { USUAL_AMOUNT } from '../game/scoreboard-data.js';
-import { createDesk } from './desk.js';
+import { createCalls, createDesk, isCall } from './desk.js';
 import { USUAL_SECONDS, guideStep, lostStep } from './guide.js';
 import { TITLES, createNames, createSheets } from './guide-sheets.js';
 import { createView, patchCount } from './guide-view.js';
@@ -32,6 +32,7 @@ const NOTES = {
 const SETTLE = 350;
 const QUESTIONS = 'questions';
 const AFTER_TAP = 300;
+const AFTER_PRESS = 150;
 const pause = (time) => new Promise((done) => { setTimeout(done, time); });
 
 const find = (id) => document.getElementById(id);
@@ -71,6 +72,15 @@ function note(text) {
 
 const buzzer = createBuzzerHost({ send: (body) => post('/api/controller', body), onChange: () => draw() });
 const sender = createDesk({ send: (command) => post('/api/controller', command), onBusy: (busy) => desk.classList.toggle('busy', busy) });
+const answers = createCalls({
+  stage: () => (isLost || !state?.screen ? null : state.stage),
+  async send(command, rev) {
+    while (sender.busy) await pause(20);
+    return sender.press(command, rev, { isSure: true });
+  },
+  onChange: () => draw(),
+  onFail: (reason) => note(NOTES[reason] ?? NOTES.offline),
+});
 
 const tools = {
   run,
@@ -205,6 +215,20 @@ async function run(button, node = null, isSure = false) {
     isSure = true;
   }
   if (isLost || !state?.screen) return;
+  if (isCall(state.stage, button.command)) {
+    if (!answers.press(button.command)) return;
+    navigator.vibrate?.(12);
+    note('');
+    node?.classList.add('pressed');
+    await pause(AFTER_PRESS);
+    node?.classList.remove('pressed');
+    return;
+  }
+  if (answers.work) {
+    await answers.work;
+    isSure = true;
+    if (isLost || !state?.screen) return;
+  }
   if (button.ask) {
     confirm(button.ask, () => run({ ...button, ask: null }));
     return;
@@ -293,7 +317,7 @@ const keepNames = (text) => state.stage.teams.filter(({ name }) => name.length <
 function drawStep() {
   const { stage, screen } = state;
   const before = step?.key;
-  const now = guideStep({ stage, missing: state.missing, buzzer: buzzer.state, seconds: tools.seconds });
+  const now = guideStep({ stage: answers.seen(stage), missing: state.missing, buzzer: buzzer.state, seconds: tools.seconds });
   step = isLost || !screen ? lostStep(now, isLost) : now;
   if (step.say) step = { ...step, say: keepNames(step.say) };
   const isOff = isLost || !screen;
@@ -323,6 +347,7 @@ function drawStep() {
   if (once('act', [step.key, main, seconds, calls, judges, choices], () => find('act').replaceChildren(...view.act(step))) && before) settle();
   if (isNew && before) scrollTo(0, 0);
   find('undo').disabled = isOff || !step.undo;
+  find('scenes').disabled = isOff;
   find('more').disabled = isOff;
 }
 
@@ -343,7 +368,7 @@ function draw() {
   (sheet ? sheetNode : find('dock')).prepend(noteNode);
   if (!sheet) return;
   find('sheet-title').textContent = TITLES[sheet];
-  find('sheet-back').textContent = sheet === 'more' ? 'Close' : 'Back';
+  find('sheet-back').textContent = ['more', 'jump'].includes(sheet) ? 'Close' : 'Back';
   sheetNode.dataset.sheet = sheet;
   setupNode.hidden = sheet !== QUESTIONS;
   find('sheet-body').hidden = sheet === QUESTIONS;
@@ -355,7 +380,7 @@ function draw() {
     scores: [stage.teams, stage.scoring, tools.amount, tools.isOtherAmount],
     teams: [stage.teams, stage.scoring],
     timer: [stage.timer && [stage.timer.total, stage.timer.running, stage.timer.left === 0], tools.seconds, tools.isTyping],
-    jump: [stage.page, missing],
+    jump: [stage.page, missing, stage.prizes],
     phones: [guests, pairing],
     buzzers: [calm],
     group: [step.group],
@@ -388,6 +413,7 @@ addEventListener('keydown', (event) => {
 });
 
 find('undo').addEventListener('click', () => run({ command: { type: 'undo' } }, find('undo')));
+find('scenes').addEventListener('click', () => openSheet('jump'));
 find('more').addEventListener('click', () => openSheet('more'));
 find('sheet-back').addEventListener('click', () => ((history.state?.depth ?? 0) ? history.back() : showSheet(null)));
 find('ask-no').addEventListener('click', () => askNode.close());

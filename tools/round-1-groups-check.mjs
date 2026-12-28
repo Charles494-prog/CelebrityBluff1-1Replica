@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { createReport, withShow } from './guided.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const out = `${root}/.verify/2026-12-26-guided-controller/round-1-groups`;
+const out = `${root}/.verify/2026-12-29-0.1.1/round-1-teams`;
 mkdirSync(out, { recursive: true });
 const { say, end } = createReport();
 let count = 0;
@@ -13,11 +13,13 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   const second = await join();
   const phone = await local();
   const { press, at, main, labels, points, big } = phone;
-  const teamsOf = async (host) => (await host.page.locator('#body .pick').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim()).join('|');
+  const teamsOf = async (host) => (await host.page.locator('#act .pick').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim()).join('|');
   const turn = async (card, team, mark = /^Right/) => {
-    await press(card);
     await at('who');
-    await phone.pick(team);
+    await press(team);
+    await at('pick');
+    await press(card);
+    await at('card');
     await press('Show the question');
     await main();
     await main();
@@ -35,32 +37,33 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
     }
     await at('squares-shown');
     await main();
-    await at('pick');
+    await at('who');
   };
 
   await phone.jump('Round 1 game');
   await intoCards();
-  await press('SUPER TAGAL!');
-  await at('who');
-  say('the controller asks, and only groups can be pressed', await teamsOf(phone) === 'TEAM 1|TEAM 2|TEAM 3' && await phone.page.locator('#act button:enabled').count() === 0, await labels());
-  say('no group is chosen', await phone.page.locator('#body [aria-pressed="true"]').count() === 0);
+  say('the controller asks for the team before any square', await teamsOf(phone) === 'TEAM 1|TEAM 2|TEAM 3' && !/SUPER/.test(await labels()), await labels());
+  say('no group is chosen', await phone.page.locator('#act [aria-pressed="true"]').count() === 0);
   await shot(phone.page, 'phone-who-plays');
   await shot(screen, 'screen-waits-for-a-group');
   for (const key of ['ArrowRight', ' ', 'Enter', 'f', 'b']) await screen.keyboard.press(key);
   await screen.mouse.click(640, 360);
   await screen.waitForTimeout(400);
-  say('keyboard and mouse on the big screen cannot skip it', (await state()).step === 'card' && (await state()).team === null, JSON.stringify(await state()));
-  const forced = await screen.evaluate(() => { const { game } = document.getElementById('frame').contentWindow; return ['question', 'fact', 'answer', 'back'].map((id) => game.act(id)).join(); });
+  say('keyboard and mouse on the big screen cannot skip it', (await state()).step === 'board' && (await state()).team === null, JSON.stringify(await state()));
+  const forced = await screen.evaluate(() => { const { game } = document.getElementById('frame').contentWindow; return ['open-1', 'question', 'fact', 'back'].map((id) => game.act(id)).join(); });
   say('the game itself refuses every step', forced === 'false,false,false,false', forced);
 
   await second.at('who');
   say('a second phone is asked the same', await teamsOf(second) === 'TEAM 1|TEAM 2|TEAM 3', await teamsOf(second));
   for (const key of ['ArrowRight', 'Enter', ' ']) await second.page.keyboard.press(key);
   await second.page.waitForTimeout(500);
-  say('the second phone cannot skip it', (await state()).step === 'card');
-  await second.pick('TEAM 2');
-  await phone.page.locator('#body [aria-pressed="true"]').waitFor();
-  say('the first phone sees the choice of the second', await phone.page.locator('#body [aria-pressed="true"]').innerText() === 'TEAM 2');
+  say('the second phone cannot skip it', (await state()).step === 'board');
+  await second.press('TEAM 2');
+  await at('pick');
+  say('the first phone sees the choice of the second', /TEAM 2/.test(await phone.title()), await phone.title());
+  await shot(phone.page, 'phone-choose-the-square');
+  await press('SUPER TAGAL!');
+  await at('card');
   await press('Show the question');
   await at('question');
   await press('Change the team');
@@ -94,14 +97,12 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await at('board');
   say('a refresh on the Scoreboard keeps the way back', await big() === 'Next square', await labels());
   await main();
-  await at('pick');
+  await at('who');
   say('back at the cards, one used, points kept', (await state()).step === 'board' && (await state()).used.length === 1 && await points() === '20 0 0', JSON.stringify(await state()));
   await shot(screen, 'screen-next-square');
-  await press('SUPER DAMI!');
-  await at('who');
   await second.at('who');
   const isOff = async (host) => {
-    const team = host.page.locator('#body .pick').filter({ hasText: 'TEAM 1' });
+    const team = host.page.locator('#act .pick').filter({ hasText: 'TEAM 1' });
     return (await team.innerText()).includes('Played') && await team.isDisabled();
   };
   say('TEAM 1 is off and marked Played on both phones', await isOff(phone) && await isOff(second), await teamsOf(phone));
@@ -116,9 +117,12 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await screen.waitForTimeout(300);
   say('the keyboard cannot choose a group that played', (await state()).team === null);
   await phone.undoPoints();
-  say('Undo points in Scores frees TEAM 1', await phone.page.locator('#body .pick').filter({ hasText: 'TEAM 1' }).isEnabled() && await points() === '0 0 0', await teamsOf(phone));
+  say('Undo points in Scores frees TEAM 1', await phone.page.locator('#act .pick').filter({ hasText: 'TEAM 1' }).isEnabled() && await points() === '0 0 0', await teamsOf(phone));
   await shot(phone.page, 'phone-undo-frees-team-1');
-  await phone.pick('TEAM 1');
+  await press('TEAM 1');
+  await at('pick');
+  await press('SUPER DAMI!');
+  await at('card');
   await press('Show the question');
   await main();
   await main();
@@ -129,7 +133,6 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await at('given');
   say('wrong shares the points', await points() === '0 10 10', await points());
   await press('Skip the Scoreboard');
-  await at('pick');
   await turn('SUPER TAKOT!', 'TEAM 3');
   await main();
   await at('board');
@@ -142,11 +145,13 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   const first = async () => {
     await phone.page.waitForTimeout(560);
     await cards.and(phone.page.locator(':enabled')).first().click();
-    await at('who');
+    await at('card');
   };
   const play = async (team) => {
+    await at('who');
+    await press(team);
+    await at('pick');
     await first();
-    await phone.pick(team);
     await press('Show the question');
     await main();
     await main();
@@ -156,7 +161,6 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
     await press(/^Right/);
     await at('given');
   };
-  await first();
   say('the second set starts with every group on', await teamsOf(phone) === 'TEAM 1|TEAM 2|TEAM 3', await teamsOf(phone));
   await shot(phone.page, 'phone-second-set');
   await phone.sheet('Scores', 'Edit teams');
@@ -165,9 +169,8 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await screen.waitForTimeout(500);
   await phone.close();
   await phone.undo();
-  await phone.undo();
-  await at('pick');
-  say('Undo brings the removed team back, then closes the square', await points().then((text) => text.split(' ').length) === 3, await points());
+  await at('who');
+  say('Undo brings the removed team back', await points().then((text) => text.split(' ').length) === 3, await points());
   await phone.sheet('Scores', 'Edit teams');
   await phone.page.getByRole('button', { name: 'Remove TEAM 3' }).click();
   await phone.yes();
@@ -175,10 +178,11 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await phone.close();
   await play('TEAM 2');
   await press('Skip the Scoreboard');
+  await at('who');
+  say('2 teams: the one that played is off', await teamsOf(phone) === 'TEAM 1|TEAM 2 Played', await teamsOf(phone));
+  await press('TEAM 1');
   await at('pick');
   await first();
-  say('2 teams: the one that played is off', await teamsOf(phone) === 'TEAM 1|TEAM 2 Played', await teamsOf(phone));
-  await phone.pick('TEAM 1');
   await press('Show the question');
   await main();
   await main();
@@ -188,11 +192,12 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await press(/^Right/);
   await at('given');
   await press('Skip the Scoreboard');
-  await at('pick');
-  await first();
+  await at('who');
   say('2 teams: both are free again', await teamsOf(phone) === 'TEAM 1|TEAM 2', await teamsOf(phone));
   await shot(phone.page, 'phone-two-teams-free-again');
-  await phone.pick('TEAM 1');
+  await press('TEAM 1');
+  await at('pick');
+  await first();
   await press('Show the question');
   await main();
   await main();
@@ -213,8 +218,6 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 4191, args: ['
   await turn('SUPER TAGAL!', 'TEAM 2');
   await phone.restart();
   await intoCards();
-  await press('SUPER TAGAL!');
-  await at('who');
   say('Restart all games and Restart free every group', await teamsOf(phone) === 'TEAM 1|TEAM 2|TEAM 3', await teamsOf(phone));
 
   await phone.restartAll();

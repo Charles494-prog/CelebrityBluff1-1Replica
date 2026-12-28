@@ -87,7 +87,14 @@ async function play(isPhones) {
     say('a refresh of the big screen keeps the talk step', true);
     await both('bluffers');
     await host.main();
+    await host.at('show-jackpot');
+    await both('show-jackpot');
+    await host.main();
+    await host.at('peek');
+    await both('opening-jackpot');
+    await host.main();
     await host.at('ready');
+    say('after the introductions the jackpot shows, then Round 1', true);
     await host.main();
     await host.at('fact-or-bluff-intro');
     await both('round-1-intro');
@@ -101,13 +108,10 @@ async function play(isPhones) {
     const square = async (title, team, verdict) => {
       turns += 1;
       const isFirst = turns === 1;
-      await host.at('pick');
-      if (isFirst) await both('pick');
-      await host.press(title);
       await host.at('who');
       if (isFirst) {
-        say('no team is chosen for the host', !await host.page.locator('#body .pick[aria-pressed="true"]').count());
-        say('the question waits for a team', await host.page.locator('#act .go').isDisabled() && /Choose a team first/.test(await host.text()));
+        say('no team is chosen for the host', !await host.page.locator('#act .pick[aria-pressed="true"]').count());
+        say('the squares wait for a team', !await host.page.locator('#act .go').count() && !/SUPER/.test(await host.text()));
         await screen.locator('#frame').focus();
         await screen.keyboard.press('ArrowRight');
         await pause(400);
@@ -115,8 +119,13 @@ async function play(isPhones) {
         say('the keyboard of the big screen cannot skip the team', true);
         await both('who');
       }
-      if (turns === 2) say('the team that played is off', await host.page.locator('#body .pick').filter({ hasText: names[0] }).isDisabled());
-      await host.pick(names[team]);
+      if (turns === 2) say('the team that played is off', await host.page.locator('#act .pick').filter({ hasText: names[0] }).isDisabled());
+      await host.press(names[team]);
+      await host.at('pick');
+      if (isFirst) await both('pick');
+      await host.press(title);
+      await host.at('card');
+      if (isFirst) await both('card');
       await host.press('Show the question');
       await host.at('question');
       if (isFirst) await both('question');
@@ -181,7 +190,7 @@ async function play(isPhones) {
       await host.main();
     };
     await square('SUPER TAGAL!', 0, 'right');
-    await host.at('pick');
+    await host.at('who');
     await host.undo();
     await host.at('board');
     say('Undo of the way back opens the Scoreboard again, points kept', /20 POINTS/.test(await board()), await board());

@@ -69,6 +69,7 @@ export function createShow({ names = ['TEAM 1', 'TEAM 2', 'TEAM 3'], buzzer = nu
     return {
       page: show.page,
       from: show.from,
+      peek: show.peek?.page ?? null,
       talk: show.talk,
       over: show.over,
       finalist: show.finalist,
@@ -82,7 +83,7 @@ export function createShow({ names = ['TEAM 1', 'TEAM 2', 'TEAM 3'], buzzer = nu
       actions: game?.actions() ?? [],
       play: game ? plays[show.page](game.state) : null,
       prizes: PRIZES,
-      group: show.page === 'fact-or-bluff' && game.state.card !== null ? groupOf(game.state, scores) : null,
+      group: show.page === 'fact-or-bluff' ? groupOf(game.state, scores) : null,
       worth: card && { amount: card.amount, given: givenFor(card.key), left: card.left, team: award ? scores.teams.findIndex(({ id }) => id === award.team) : card.team ?? null, right: award?.right ?? null },
       teams: scores.teams.map(({ name, points }) => ({ name, points })),
       scoring: [],
@@ -129,6 +130,8 @@ export function createShow({ names = ['TEAM 1', 'TEAM 2', 'TEAM 3'], buzzer = nu
       if (verb === 'talk') show.talk = value;
       if (verb === 'begin') games['top-10'].act('begin');
       if (verb === 'chance') show.talk = 'last';
+      if (verb === 'peek') Object.assign(show, { peek: { page: show.page, talk: show.talk === 'jackpot' ? 'ready' : show.talk }, page: 'jackpot' });
+      if (verb === 'return') Object.assign(show, show.peek, { peek: null });
       if (verb === 'final') {
         open('final-four');
         games['final-four'].act('bonus');

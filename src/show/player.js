@@ -16,7 +16,7 @@ const pause = (time) => new Promise((done) => setTimeout(done, time));
 const painted = (view) => new Promise((done) => view.requestAnimationFrame(() => view.requestAnimationFrame(done)));
 const fadeOut = (node) => node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'ease-in-out', fill: 'forwards' }).finished;
 
-export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = async () => ({ ok: false }), onChange, onKey, onMove }) {
+export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = async () => ({ ok: false }), isReady = () => true, onChange, onKey, onMove }) {
   const boot = randomId(10);
   let frame = first;
   let coming = null;
@@ -40,14 +40,17 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
   let talk = null;
   let over = false;
   let finalist = null;
+  let peek = null;
   let history = createHistory();
   let engine = null;
   let prizes = USUAL[0];
   let buzzer = null;
   let settled = -1;
   let isQuiet = false;
+  let clocked = null;
+  let isClockOn = false;
 
-  const placeNow = () => ({ from, turn, nobody, talk, over, finalist });
+  const placeNow = () => ({ from, turn, nobody, talk, over, finalist, peek });
 
   function putPlace(place) {
     from = findPage(place?.from)?.id ?? null;
@@ -56,6 +59,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
     talk = typeof place?.talk === 'string' ? place.talk : null;
     over = place?.over === true;
     finalist = place?.finalist ?? null;
+    peek = findPage(place?.peek?.page) ? place.peek : null;
   }
 
   async function loadPrizes() {
@@ -66,8 +70,21 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
   const givenFor = (key) => (scores.awardOf(key) ? 'points' : key === nobody ? 'nobody' : '');
   const goingBack = () => (page === 'scoreboard' && turn ? returnTo(turn, { teams: scores.state.teams, given: givenFor(turn.key) }) : null);
 
+  function tellClock(now) {
+    const isOn = Boolean(timer.state);
+    if (!now || (now === clocked && isOn === isClockOn)) return;
+    clocked = now;
+    isClockOn = isOn;
+    now.clock?.(isOn);
+  }
+
+  function stopClock() {
+    if (timer.state) timer.run('stop');
+  }
+
   function look(bump = false) {
     const now = game();
+    tellClock(now);
     const actions = (now?.actions() ?? []).map(({ id, label, main, key, mark, used, truth }) => ({
       id: String(id),
       label: String(label).slice(0, 300),
@@ -85,7 +102,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
     const card = now?.worth?.() ?? null;
     const award = card && scores.awardOf(card.key);
     const worth = card && { amount: card.amount, given: givenFor(card.key), left: card.left, team: award ? scores.placeOf(award.team) : card.team ?? null, right: award?.right ?? null };
-    const stage = { page, from, talk, over, finalist: finalist === null ? null : scores.placeOf(finalist), undo: history.size > 0, play: now?.play?.() ?? null, race: now?.race?.() ?? null, prizes, answer, note, worth, group: now?.group?.() ?? null, timer: timer.state, black, loading, sound: navigator.userActivation?.hasBeenActive ?? true, rev: `${boot}-${changes}`, actions, ...scores.state };
+    const stage = { page, from, talk, over, peek: peek?.page ?? null, finalist: finalist === null ? null : scores.placeOf(finalist), undo: history.size > 0, play: now?.play?.() ?? null, race: now?.race?.() ?? null, prizes, answer, note, worth, group: now?.group?.() ?? null, timer: timer.state, black, loading, sound: isReady() && (navigator.userActivation?.hasBeenActive ?? true), rev: `${boot}-${changes}`, actions, ...scores.state };
     const text = JSON.stringify(stage);
     if (text === sent) return stage;
     sent = text;
@@ -122,19 +139,22 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
   function visit(id, wanted = null) {
     const entry = { page, place: placeNow() };
     const before = look();
+    const origin = peek?.page ?? page;
+    if (peek) putPlace(peek.place);
     const step = wanted ?? (page === 'scoreboard' && id === turn?.page ? goingBack()?.act : null);
     if (id === 'scoreboard' && page) {
       const card = game()?.worth?.();
       turn = card ? { page, key: card.key, left: card.left, next: card.next } : null;
     }
-    if (page && !STOPS.includes(page)) over = isOver(before);
-    if (isAfterWar({ page, from }) && findPage(id).isFinal) {
+    if (page && page === origin && !STOPS.includes(page)) over = isOver(before);
+    if (isAfterWar({ page: origin, from }) && findPage(id).isFinal) {
       const { first, isTied } = leadOf(before.teams, 0);
       finalist = isTied ? null : scores.idOf(before.teams.findIndex(({ name }) => name === first[0]));
       if (scores.run('reset-all')) entry.score = 1;
     }
-    from = fromAfter({ page, from }, id);
+    from = fromAfter({ page: origin, from }, id);
     talk = null;
+    stopClock();
     history.add(entry);
     open(id, step && { step, entry });
   }
@@ -167,6 +187,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
     if (mine !== loads) return;
     if (after) {
       const { game: opened } = next.contentWindow;
+      if (after.isFresh) opened?.restart();
       const old = opened?.state;
       if (opened && opened.act(after.step) !== false) after.entry.then = old;
     }
@@ -223,7 +244,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
     const entry = { page, place: placeNow(), game: playing.state, ...more };
     if (engine.act(action) === false) return false;
     const isLastCall = page === 'top-10' && ['fact', 'bluff'].includes(action) && playing.play?.().step === 'review';
-    if ((isLastCall || (action.startsWith('open') && page !== 'fact-or-bluff')) && timer.state) timer.run('stop');
+    if ((isLastCall || (action.startsWith('open') && page !== 'fact-or-bluff'))) stopClock();
     if (!UNNOTED.includes(action)) {
       history.add(entry);
       talk = talkAfter(talk, action);
@@ -276,6 +297,19 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
       if (page !== 'final-four' || !timer.run(`start:${value}`)) return { ok: false, reason: 'nothing' };
       talk = 'last';
       history.add({ ...entry, timer: true });
+    } else if (verb === 'peek') {
+      if (!page || page === 'jackpot') return { ok: false, reason: 'nothing' };
+      const origin = { page, place: { ...placeNow(), talk: talk === 'jackpot' ? 'ready' : talk, peek: null } };
+      stopClock();
+      history.add(entry);
+      peek = origin;
+      open('jackpot', { step: 'prize', entry: {}, isFresh: true });
+    } else if (verb === 'return') {
+      if (!peek || page !== 'jackpot') return { ok: false, reason: 'nothing' };
+      const { page: back, place } = peek;
+      history.add(entry);
+      putPlace(place);
+      open(back);
     } else if (page === 'final-four') {
       if (!playGame('bonus')) return { ok: false, reason: 'nothing' };
     } else visit('final-four', 'bonus');
@@ -310,6 +344,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
       putPlace(place);
       if (entry.page !== page) {
         isDone = true;
+        stopClock();
         if (entry.page) open(entry.page);
         else closePage();
       }
@@ -382,10 +417,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
     if (name === 'page') {
       if (isStale && wanted === page) return { ok: false, reason: 'changed' };
       if (wanted === page) setBlack(false);
-      else {
-        if (timer.state?.left === 0) timer.run('stop');
-        visit(wanted);
-      }
+      else visit(wanted);
       return { ok: true };
     }
     if (loading) return { ok: false, reason: 'loading' };

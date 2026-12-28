@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { FACT, TOPICS } from '../src/game/round-3-data.js';
-import { finalFour } from '../src/game/round-3-content.js';
+import { finalFour, fixAnswers, isFact } from '../src/game/round-3-content.js';
 import { createFinalFour } from '../src/game/round-3-rules.js';
 import { createRunner } from '../src/game/runner.js';
 
@@ -93,7 +93,10 @@ test('all sounds are there', () => {
 
 test('topics from the controller: finished ones are kept, unfinished ones are refused', () => {
   assert.deepEqual(finalFour.clean(TOPICS), TOPICS);
-  assert.equal(finalFour.clean(TOPICS.slice(1)), null);
+  assert.deepEqual(finalFour.clean(TOPICS.slice(1)), TOPICS.slice(1));
+  assert.deepEqual(finalFour.clean([...TOPICS, ...TOPICS])?.length, 6);
+  assert.equal(finalFour.clean([]), null);
+  assert.equal(finalFour.clean([...TOPICS, ...TOPICS, TOPICS[0]]), null);
   assert.equal(finalFour.clean([{ ...TOPICS[0], name: ' ' }, ...TOPICS.slice(1)]), null);
 });
 
@@ -114,4 +117,36 @@ test('a team picks at most 4, and one in the final question', () => {
   assert.deepEqual(runner.state.picks, [0, 2, 4, 5]);
   ['open', 'bonus', 'pick-1', 'pick-3'].forEach((id) => assert.ok(runner.act(id)));
   assert.deepEqual(runner.state.picks, [3]);
+});
+
+const topicWith = (change) => {
+  const topic = structuredClone(TOPICS[0]);
+  change(topic);
+  return topic;
+};
+
+test('always 4 right and 2 wrong, and one right answer in the final question', () => {
+  const odd = [
+    topicWith(({ choices }) => { choices[1].answer = 'FACT'; }),
+    topicWith(({ choices }) => { choices[0].answer = 'BLUFF'; }),
+    topicWith(({ bonus }) => { bonus.choices[0].answer = 'FACT'; }),
+    topicWith(({ bonus }) => { bonus.choices[3].answer = 'BLUFF'; }),
+    topicWith(({ bonus }) => { bonus.choices[0].text = 'Iba'; }),
+  ];
+  odd.forEach((topic) => {
+    assert.equal(finalFour.clean([topic]), null);
+    assert.ok(finalFour.clean([topic], { isOld: true }));
+    fixAnswers(topic);
+    assert.equal(topic.choices.filter(isFact).length, 4);
+    assert.ok(topic.bonus.choices.filter(isFact).length <= 1);
+    assert.deepEqual(topic.bonus.choices.map(({ text }) => text).sort(), topic.choices.filter(isFact).map(({ text }) => text).sort());
+  });
+});
+
+test('the PowerPoint topics need no repair', () => {
+  TOPICS.forEach((topic) => {
+    const same = structuredClone(topic);
+    assert.equal(fixAnswers(same).wasRight, true);
+    assert.deepEqual(same, topic);
+  });
 });

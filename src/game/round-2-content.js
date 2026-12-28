@@ -13,6 +13,19 @@ const wordsOf = (text) => text.trim().split(/\s+/);
 const sorted = (text) => [...text].sort().join('');
 export const hasSameLetters = (mixed, answer) => sorted(mixed.replace(/\s/g, '')) === sorted(answer.replace(/\s/g, ''));
 
+export function letterChanges(mixed, answer) {
+  const count = (text) => [...text.toUpperCase().replace(/\s/g, '')].reduce((all, letter) => all.set(letter, (all.get(letter) ?? 0) + 1), new Map());
+  const [have, need] = [count(mixed), count(answer)];
+  const beyond = (one, other, sign) => [...one].filter(([letter, times]) => times > (other.get(letter) ?? 0)).map(([letter, times]) => `${sign}${letter.repeat(times - (other.get(letter) ?? 0))}`).sort();
+  return { extra: beyond(have, need, '+'), missing: beyond(need, have, '−') };
+}
+
+export function letterTip(mixed, answer) {
+  const { extra, missing } = letterChanges(mixed, answer);
+  const say = (list, words) => (list.length ? [`${list.join(' ')} (${words})`] : []);
+  return [...say(extra, 'extra, take out'), ...say(missing, 'missing, add')].join('   ');
+}
+
 function mixProblem(mixed, answer) {
   const missing = textProblem(mixed, LIMITS.answer, 'the mixed letters');
   if (missing || typeof answer !== 'string' || !answer.trim()) return missing;

@@ -22,8 +22,8 @@ function toBoard(runner) {
 }
 
 function play(runner, card, call) {
-  assert.ok(runner.act(`open-${card}`));
   assert.ok(runner.act('team:0'));
+  assert.ok(runner.act(`open-${card}`));
   main(runner);
   assert.deepEqual(ids(runner), ['fact', 'bluff']);
   assert.ok(runner.act(call));
@@ -54,6 +54,9 @@ test('each category is shown in turn before a card can be opened', () => {
     assert.equal(runner.state.shown, shown);
     main(runner);
   });
+  assert.deepEqual(ids(runner), ['next-board']);
+  assert.equal(runner.act('open-1'), false);
+  assert.ok(runner.act('team:0'));
   assert.deepEqual(ids(runner), ['open-1', 'open-2', 'open-3', 'next-board']);
   assert.ok(runner.actions().every((action) => !action.main));
 });
@@ -129,7 +132,7 @@ function show(count = 3) {
     board.offer(null);
   };
   const turn = (card, team, verb = 'win') => {
-    for (const id of [`open-${card}`, `team:${team}`, 'question', 'fact', 'answer']) assert.ok(runner.act(id), id);
+    for (const id of [`team:${team}`, `open-${card}`, 'question', 'fact', 'answer']) assert.ok(runner.act(id), id);
     award(verb, team);
     assert.ok(runner.act('back'));
   };
@@ -140,12 +143,10 @@ test('no group is ever chosen for the host, and nothing goes on without one', ()
   const { runner, turn, group } = show();
   toBoard(runner);
   for (const [card, team] of [[1, 1], [2, 0]]) {
-    runner.act(`open-${card}`);
     assert.equal(group().team, null);
-    assert.deepEqual(ids(runner), []);
+    assert.ok(ids(runner).every((id) => id === 'next-board'));
     assert.ok(runner.actions().every((action) => !action.main));
-    ['question', 'fact', 'bluff', 'answer', 'back'].forEach((id) => assert.equal(runner.act(id), false, id));
-    runner.undo();
+    ['open-1', 'open-2', 'open-3', 'question', 'fact', 'bluff', 'answer', 'back'].forEach((id) => assert.equal(runner.act(id), false, id));
     turn(card, team);
   }
 });
@@ -153,9 +154,11 @@ test('no group is ever chosen for the host, and nothing goes on without one', ()
 test('the group can change until Right or Wrong, then it is off for the set', () => {
   const { runner, scores, award, group } = show();
   toBoard(runner);
-  runner.act('open-1');
   assert.equal(picks(runner), 'team:0 team:1 team:2');
   runner.act('team:0');
+  assert.equal(picks(runner), 'team:1 team:2');
+  runner.act('open-1');
+  assert.equal(group().team, 0);
   assert.equal(picks(runner), 'team:1 team:2');
   runner.act('question');
   runner.act('team:2');
@@ -168,7 +171,7 @@ test('the group can change until Right or Wrong, then it is off for the set', ()
   assert.deepEqual(group(), { team: 1, played: [1] });
   runner.act('answer');
   runner.act('back');
-  runner.act('open-2');
+  assert.equal(runner.act('open-2'), false);
   assert.equal(runner.act('team:1'), false);
   assert.equal(picks(runner), 'team:0 team:2');
   scores.act('undo');
@@ -207,20 +210,17 @@ test('two groups are both free again once both have played', () => {
   const { runner, turn, group } = show(2);
   toBoard(runner);
   turn(1, 1);
-  runner.act('open-2');
   assert.equal(picks(runner), 'team:0');
-  runner.undo();
   turn(2, 0);
   assert.deepEqual(group().played, []);
-  runner.act('open-3');
   assert.equal(picks(runner), 'team:0 team:1');
 });
 
 test('removing another team keeps the chosen group, removing the chosen one asks again', () => {
   const { runner, scores, group } = show(4);
   toBoard(runner);
-  runner.act('open-1');
   runner.act('team:2');
+  runner.act('open-1');
   runner.act('question');
   scores.act('drop:0');
   assert.equal(group().team, 1);
