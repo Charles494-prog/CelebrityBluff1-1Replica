@@ -227,6 +227,7 @@ export function createSetup({ root, note }) {
   const editors = Object.fromEntries(FORMS.map((form) => [form.game, createEditor({ form, note, root: body, isShown: () => shown === form.game })]));
 
   function choose(game) {
+    note('');
     shown = game;
     [...games.children].forEach((node, i) => node.setAttribute('aria-pressed', String(FORMS[i].game === game)));
     editors[game].open();

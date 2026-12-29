@@ -31,13 +31,6 @@ test('five words in the PowerPoint order with four scrambles each', () => {
   assert.deepEqual(WORDS.map(({ holds }) => holds[0]), [6000, 5000, 5000, 5000, 5000]);
 });
 
-test('only the first scramble of the first word has other letters than its answer', () => {
-  const wrong = WORDS.flatMap(({ answer, scrambles }) => scrambles.filter((text) =>
-    text.split(' ').some((part, index) => sorted(part) !== sorted(answer.split(' ')[index]))));
-  assert.deepEqual(wrong, ['HEORCLBA FO OFROMTIANIN OOCTCNYELHG']);
-  assert.equal(sorted(wrong[0]), sorted(`${WORDS[0].answer}C`));
-});
-
 test('no scramble shows its answer and the leftover template text is nowhere', () => {
   WORDS.forEach(({ answer, scrambles }) => assert.ok(!scrambles.includes(answer)));
   assert.doesNotMatch(JSON.stringify(WORDS), /LOCALE|CONGREGATION|CHRONICLER/);
@@ -209,4 +202,8 @@ test('the tip names the extra and the missing letters', () => {
   assert.equal(letterTip('GITI', 'NGITI'), '−N (missing, add)');
   assert.equal(letterTip('ngitiaa', 'NGITI'), '+AA (extra, take out)');
   assert.equal(letterTip('IT GIN', 'NGITI'), '');
+});
+
+test('every PowerPoint mix has exactly the letters of its answer', () => {
+  WORDS.forEach(({ answer, scrambles }) => scrambles.forEach((mixed) => assert.equal(letterTip(mixed, answer), '', `${answer}: ${mixed}`)));
 });
