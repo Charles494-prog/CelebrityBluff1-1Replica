@@ -206,6 +206,7 @@ test('tie-breaker: a wrong answer is out at once', () => {
   assert.equal(show.step().main.label, 'Finish the tie-breaker');
   show.main();
   assert.equal(show.step().title, 'TEAM 3 leaves the game');
+  assert.deepEqual(show.step().body[0].rows.filter(({ small }) => small).map(({ name, small }) => `${name} ${small}`), ['TEAM 3 Leaves the game']);
 });
 
 test('tie-breaker: when more than one team has no right answer, the host decides', () => {
@@ -216,6 +217,7 @@ test('tie-breaker: when more than one team has no right answer, the host decides
   sayTie(show, 'TEAM 1', 'BLUFF');
   show.main();
   assert.equal(show.step().title, 'Still no team is out');
+  assert.ok(show.step().body[0].rows.every(({ small }) => small !== 'Last place'));
   assert.deepEqual(show.step().choices.map(({ label }) => label), ['Eliminate TEAM 2…', 'Eliminate TEAM 3…']);
 });
 

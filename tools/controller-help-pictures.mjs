@@ -156,6 +156,25 @@ await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, as
   await at('word-war-intro', 30_000);
   await main();
   await stepShot('rules');
+  await main();
+  await at('clue');
+  if (!/Kamay sa dibdib!/.test(await page.locator('#step').innerText())) throw new Error('The clue picture must show raised hands');
+  await stepShot('clue');
+  await main();
+  await stepShot('hands');
+  await main();
+  await at('got', 30_000);
+  await stepShot('got');
+  await press(NAMES[0]);
+  await stepShot('word-given');
+  await main();
+  await at('board', 30_000);
+  await main();
+  await stepShot('next-word');
+  await host.undoPoints();
+  await host.close();
+  await host.restart();
+  await at('rules');
 
   await page.locator('#body .seg').getByText('Phone buzzers').click();
   await at('connect');
@@ -207,23 +226,16 @@ await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, as
   await shot('buzzer-code');
   await page.locator('#sheet-body').getByRole('button', { name: 'Raise hands instead' }).click();
   await page.locator('#step:not([hidden])').waitFor();
-  await stepShot('next-word');
+  await at('next-word');
   for (let i = 0; i < 3 && await host.key() !== 'winner'; i += 1) {
     await main();
     await at('clue');
-    if (!i) {
-      if (!/Kamay sa dibdib!/.test(await page.locator('#step').innerText())) throw new Error('The clue picture must show raised hands');
-      await stepShot('clue');
-    }
     await main();
     await at('hands');
-    if (!i) await stepShot('hands');
     await main();
     await at('got', 30_000);
-    if (!i) await stepShot('got');
     await press(NAMES[0]);
     await at('word-given');
-    if (!i) await stepShot('word-given');
     await main();
     await at('board', 30_000);
     await main();

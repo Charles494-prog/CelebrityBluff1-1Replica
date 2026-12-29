@@ -259,9 +259,9 @@ function introStep(state) {
   };
 }
 
-const standing = (teams, last = []) => ({
+const standing = (teams, last = [], label = 'Last place') => ({
   type: 'standing',
-  rows: teams.map(({ name, points: total }, i) => ({ name, points: number(total), total, small: last.includes(i) ? 'Last place' : '' })).toSorted((a, b) => b.total - a.total),
+  rows: teams.map(({ name, points: total }, i) => ({ name, points: number(total), total, small: last.includes(i) ? label : '' })).toSorted((a, b) => b.total - a.total),
 });
 
 function outStep(state) {
@@ -281,7 +281,7 @@ function outStep(state) {
   const tie = state.stage.play?.tie;
   if (last.length > 1 && tie?.phase === 'over' && tie.out !== null) {
     const { name } = teams[tie.out];
-    return { ...base, at: 'Tie-breaker finished', title: `${name} leaves the game`, hint: 'The tie-breaker decided it.', say: quote(`${name}, thank you for playing! A big hand for ${name}!`), main: drop(tie.out, `Eliminate ${name}…`, 'You will be asked once more') };
+    return { ...base, body: [standing(teams, [tie.out], 'Leaves the game')], at: 'Tie-breaker finished', title: `${name} leaves the game`, hint: 'The tie-breaker decided it.', say: quote(`${name}, thank you for playing! A big hand for ${name}!`), main: drop(tie.out, `Eliminate ${name}…`, 'You will be asked once more') };
   }
   if (last.length > 1) {
     const isPlayed = tie?.phase === 'over';
@@ -289,6 +289,7 @@ function outStep(state) {
     const names = both(list.map((i) => teams[i].name));
     return {
       ...base,
+      body: [standing(teams, list, isPlayed ? 'Not decided' : 'Last place')],
       title: isPlayed ? 'Still no team is out' : `${plural(last.length, 'team')} are in last place`,
       hint: isPlayed ? `${names} had no right answer. Decide who leaves, then tap that team.` : 'Play the tie-breaker: 2 statements, FACT or BLUFF. Or tap the team that leaves.',
       say: quote(isPlayed ? `${names}, who stays?` : `${names}, you have the same points. It is time for a tie-breaker!`),
