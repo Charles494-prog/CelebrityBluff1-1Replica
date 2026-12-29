@@ -79,6 +79,18 @@ await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, as
     await pause(800);
   }
   await stepShot('teams');
+  await host.jump('Intro to Matira Matibay');
+  await stepShot('matira-intro');
+  await main();
+  await stepShot('matira');
+  await main();
+  await stepShot('matira-read');
+  await main();
+  await stepShot('matira-out');
+  await press('Enough students');
+  await stepShot('matira-end');
+  await main();
+  await at('matira-teams');
   await main();
   await stepShot('welcome');
   await main();
@@ -109,10 +121,14 @@ await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, as
     await press('Show the question');
     await see('question');
     await main();
-    await at('answers', 30_000);
+    await see('answers');
+    await press(verdict.test('Right') ? call : { FACT: 'BLUFF', BLUFF: 'FACT' }[call], true);
+    await see('others');
     await main();
     await see('call');
     await press(call, true);
+    await see('reveal');
+    await main();
     await see('truth');
     await main();
     await see('judge');
@@ -167,7 +183,7 @@ await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, as
   await press('Next: explain the rules');
   await at('rules-buzz');
   await main();
-  await stepShot('clue');
+  await at('clue');
   await main();
   await stepShot('buzz-open');
   await pause(1_500);
@@ -195,6 +211,10 @@ await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, as
   for (let i = 0; i < 3 && await host.key() !== 'winner'; i += 1) {
     await main();
     await at('clue');
+    if (!i) {
+      if (!/Kamay sa dibdib!/.test(await page.locator('#step').innerText())) throw new Error('The clue picture must show raised hands');
+      await stepShot('clue');
+    }
     await main();
     await at('hands');
     if (!i) await stepShot('hands');

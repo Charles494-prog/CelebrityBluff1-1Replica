@@ -25,7 +25,7 @@ function play(runner, card, call) {
   assert.ok(runner.act('team:0'));
   assert.ok(runner.act(`open-${card}`));
   main(runner);
-  assert.deepEqual(ids(runner), ['fact', 'bluff']);
+  assert.deepEqual(ids(runner).filter((id) => !/^(mark|said):/.test(id)), ['fact', 'bluff']);
   assert.ok(runner.act(call));
   assert.equal(runner.state.call, call.toUpperCase());
   main(runner);
@@ -76,7 +76,7 @@ test('every order of cards and both calls play through both boards', () => {
         });
         if (board === 0) main(runner);
       }
-      assert.deepEqual(ids(runner), ['again']);
+      assert.deepEqual(ids(runner), ['tie', 'again']);
       runner.act('again');
       assert.deepEqual(plain(runner.state), plain(rules.start()));
     }

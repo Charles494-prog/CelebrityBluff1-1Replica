@@ -11,11 +11,11 @@ const calm = { first: null, until: null, out: [], early: {}, winner: null };
 const phaseOf = (race) => race?.phase ?? 'locked';
 const has = (state, team) => state.teams.some(({ id }) => id === team);
 
-export const start = () => ({ mode: 'hands', seconds: ANSWER_SECONDS, teams: [], made: 0, race: null, away: true, phase: 'locked', turn: 0, changedAt: 0, ...calm });
+export const start = () => ({ mode: 'hands', seconds: ANSWER_SECONDS, teams: [], made: 0, race: null, away: true, phase: 'locked', turn: 0, changedAt: 0, sit: [], ...calm });
 
 export function setMode(state, mode, now) {
   if (!MODES.includes(mode) || mode === state.mode) return state;
-  return changed(state, { ...calm, mode, phase: state.phase === 'done' ? 'done' : phaseOf(state.race) }, now);
+  return changed(state, { ...calm, out: state.sit, mode, phase: state.phase === 'done' ? 'done' : phaseOf(state.race) }, now);
 }
 
 export function setSeconds(state, seconds) {
@@ -37,8 +37,9 @@ export function setTeams(state, names, now) {
     if (ids[i] === null) made += 1;
     return { id: ids[i] ?? `team-${made}`, name };
   });
-  const next = { ...state, teams, made };
-  const isGone = (id) => id !== null && !has(next, id);
+  const draft = { ...state, teams, made };
+  const isGone = (id) => id !== null && !has(draft, id);
+  const next = { ...draft, sit: state.sit.filter((id) => !isGone(id)) };
   const out = state.out.filter((id) => !isGone(id));
   if (isGone(state.first)) return changed(next, { phase: 'open', first: null, until: null, out: unlock(next, out) }, now);
   return { ...next, out: unlock(next, out), winner: isGone(state.winner) ? null : state.winner };
@@ -48,12 +49,13 @@ export function setRace(state, race, now) {
   if (!race) return state.away ? state : changed(state, { away: true }, now);
   const isSame = state.race?.word === race.word && state.race.phase === race.phase;
   if (isSame) return state.away ? changed(state, { away: false }, now) : state;
-  const known = { race: { word: race.word, phase: race.phase }, away: false };
+  const sit = (race.sit ?? []).flatMap((at) => (state.teams[at] ? [state.teams[at].id] : []));
+  const known = { race: { word: race.word, phase: race.phase, isTie: Boolean(race.sit) }, away: false, sit };
   if (race.phase === 'done' && state.race?.word === race.word) {
     return changed(state, { ...known, phase: 'done', first: null, until: null }, now);
   }
   const early = race.phase === 'open' ? state.early : {};
-  return changed(state, { ...known, ...calm, early, phase: race.phase }, now);
+  return changed(state, { ...known, ...calm, out: sit, early, phase: race.phase }, now);
 }
 
 export function buzz(state, { team, turn }, now) {
@@ -70,9 +72,9 @@ export function buzz(state, { team, turn }, now) {
   return { state: changed(state, { phase: 'answer', first: team, until: now + state.seconds * 1_000 }, now), result: 'first' };
 }
 
-export function unlock({ teams }, out, last = null) {
+export function unlock({ teams, sit = [] }, out, last = null) {
   if (teams.some(({ id }) => !out.includes(id))) return out;
-  return teams.length > 1 && last ? [last] : [];
+  return teams.length - sit.length > 1 && last ? [...sit, last] : [...sit];
 }
 
 export function judge(state, action, now) {
@@ -85,7 +87,7 @@ export function judge(state, action, now) {
     return changed(state, { phase: 'open', out, first: null, until: null, early: {} }, now);
   }
   if (name === 'nobody' && state.phase !== 'done') return changed(state, { ...calm, phase: 'done' }, now);
-  if (name === 'open-all') return changed(state, { ...calm, phase: 'open' }, now);
+  if (name === 'open-all') return changed(state, { ...calm, out: state.sit, phase: 'open' }, now);
   if (name === 'give' && state.phase === 'open' && has(state, team)) {
     return changed(state, { phase: 'answer', first: team, until: now + state.seconds * 1_000 }, now);
   }
@@ -103,7 +105,7 @@ export function nextChange(state, now) {
 
 export function lookOf(state, team, now) {
   const nameOf = (id) => state.teams.find((one) => one.id === id)?.name ?? '';
-  const view = (name, more = {}) => ({ view: name, team: nameOf(team), other: '', left: 0, late: false, ...more });
+  const view = (name, more = {}) => ({ view: name, team: nameOf(team), other: '', left: 0, late: false, tie: Boolean(state.race?.isTie) && !state.away, ...more });
   if (state.mode !== 'phones') return view('hands');
   if (!has(state, team)) return view('choose');
   if (state.away) return view('wait');

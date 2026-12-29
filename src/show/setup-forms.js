@@ -4,6 +4,8 @@ import { CARDS, LIMITS as ROUND_1 } from '../game/round-1-content.js';
 import { drawFace } from '../game/round-1-face.js';
 import { LEVELS, LIMITS as WORD_WAR, MIXES, USUAL_LEVELS, hasSameLetters, letterTip, mixLetters } from '../game/round-2-content.js';
 import { LIMITS as FINAL, fixAnswers, isFact } from '../game/round-3-content.js';
+import { MATIRA_LIMIT } from '../game/matira-content.js';
+import { TIE_LIMIT } from '../game/round-1-tie.js';
 import { LIMITS as TOP_10 } from '../game/top-10-content.js';
 import { wordShape } from '../game/word-shapes.js';
 import { createFields, make } from './setup-parts.js';
@@ -40,6 +42,7 @@ async function upload(blob) {
 }
 
 function drawCard(card, i, { fields, note }) {
+  card.fact ??= '';
   const face = make('div', { class: 'preview' });
   const show = () => face.replaceChildren(drawFace({ ...card, title: card.title || ' ' }));
   const file = make('input', { type: 'file', accept: 'image/*', hidden: '' });
@@ -80,6 +83,7 @@ function drawCard(card, i, { fields, note }) {
       fields.text(`${i}.title`, 'Title', card, 'title', { most: ROUND_1.title, done: show }),
       fields.text(`${i}.points`, 'Points', card, 'points', { most: 6, done: show, read: (value) => (value.replace(/\D/g, '') === '' ? '' : Number(value.replace(/\D/g, ''))) }),
       fields.text(`${i}.question`, 'Question', card, 'question', { most: ROUND_1.question, long: true, name: 'full' }),
+      fields.text(`${i}.fact`, 'Fact sentence for the reveal. Stop before the answer (you may leave it empty)', card, 'fact', { most: ROUND_1.fact, long: true, name: 'full' }),
       fields.text(`${i}.answer`, 'Right answer (Tamang Sagot)', card, 'answer', { most: ROUND_1.answer, name: 'full' }),
     ),
   );
@@ -138,6 +142,24 @@ function drawStatements({ statements }, { fields }) {
     { class: 'form', 'aria-label': 'Statements' },
     make('p', { class: 'hint' }, 'Empty statements are skipped. FACT or BLUFF here is only shown to you.'),
     ...drawChoices(statements, 'statement', fields, { most: TOP_10.statement, noun: 'Statement', long: true }),
+  )];
+}
+
+function drawMatira({ statements }, { fields }) {
+  return [make(
+    'article',
+    { class: 'form', 'aria-label': 'Matira Matibay' },
+    make('p', { class: 'hint' }, 'The optional round that chooses the players. Empty statements are skipped. Start easy, and make them harder.'),
+    ...drawChoices(statements, 'statement', fields, { most: MATIRA_LIMIT, noun: 'Statement', long: true }),
+  )];
+}
+
+function drawTie({ statements }, { fields }) {
+  return [make(
+    'article',
+    { class: 'form', 'aria-label': 'Tie-breaker' },
+    make('p', { class: 'hint' }, 'For teams with the same lowest points after Round 1. The first team to buzz or raise a hand says FACT or BLUFF. Right: they stay. Wrong: they are out.'),
+    ...drawChoices(statements, 'statement', fields, { most: TIE_LIMIT, noun: 'Statement', long: true }),
   )];
 }
 
@@ -292,9 +314,10 @@ function drawJackpot(set, { fields }) {
   ];
 }
 
-const blankCard = (points) => ({ title: '', points, picture: '', question: '', answer: '' });
+const blankCard = (points) => ({ title: '', points, picture: '', question: '', fact: '', answer: '' });
 
 export const FORMS = [
+  { game: 'matira-matibay', title: 'Matira Matibay', noun: 'Set', back: 'Put back the first statements', draw: drawMatira },
   {
     game: 'round-1',
     title: 'Fact or Bluff',
@@ -303,6 +326,7 @@ export const FORMS = [
     blank: (last) => ({ cards: Array.from({ length: CARDS }, () => blankCard(last.cards[0].points)) }),
     draw: (set, tools) => set.cards.map((card, i) => drawCard(card, i, tools)),
   },
+  { game: 'tie-breaker', title: 'Round 1 tie-breaker', noun: 'Set', back: 'Put back the first two statements', draw: drawTie },
   {
     game: 'round-2-game',
     title: 'Word War',

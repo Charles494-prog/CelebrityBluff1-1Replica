@@ -10,7 +10,7 @@ const { say, end } = createReport();
 await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5214, args: ['--enable-unsafe-swiftshader'] }, async ({ screen, show, local, problems, state }) => {
   const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
   const words = await screen.locator('#connect').innerText();
-  say('the code screen explains the network and F11', /same Wi-Fi or a phone hotspot/.test(words) && /Internet is not needed/.test(words) && /Press F11 for full screen/.test(words));
+  say('the code screen explains the network and F11', /same Wi-Fi or a phone hotspot/.test(words) && /Internet is not needed/.test(words) && /F11\s*Full screen\. Press F11 again to leave it\./.test(words));
   await shot(screen, '01-code-screen');
   const host = await local();
   const { page: phone, press, at, main } = host;

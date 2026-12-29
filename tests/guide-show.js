@@ -1,6 +1,9 @@
 import { BOARDS } from '../src/game/round-1-data.js';
 import { groupOf, keyOf } from '../src/game/round-1-groups.js';
 import { createRules as squares } from '../src/game/round-1-rules.js';
+import { MATIRA_SAMPLE, filledMatira } from '../src/game/matira-content.js';
+import { createMatira, matiraPlay } from '../src/game/matira-rules.js';
+import { TIE_SAMPLE } from '../src/game/round-1-tie.js';
 import { WORDS, pointsFor, pointsLeft } from '../src/game/round-2-game-data.js';
 import { createWordWar } from '../src/game/round-2-game-rules.js';
 import { TOPICS } from '../src/game/round-3-data.js';
@@ -18,6 +21,7 @@ import { fromAfter, isAfterWar, returnTo } from '../src/show/route.js';
 
 const PRIZES = { prize: PRIZE, four: FOUR, ten: TEN };
 const statements = filled(SAMPLE);
+const crowd = filledMatira(MATIRA_SAMPLE);
 const war = createWordWar(() => WORDS);
 const four = createFinalFour(() => TOPICS);
 const ten = createTopTen(() => statements);
@@ -33,6 +37,7 @@ export function createShow({ names = ['TEAM 1', 'TEAM 2', 'TEAM 3'], buzzer = nu
     return ten.resultOf(games['top-10'].state);
   };
   const games = {
+    'matira-matibay': createRunner(createMatira(() => crowd)),
     'fact-or-bluff': createRunner(squares(() => BOARDS, () => scores)),
     'word-war': createRunner(war.rules),
     'top-10': createRunner(ten),
@@ -40,7 +45,8 @@ export function createShow({ names = ['TEAM 1', 'TEAM 2', 'TEAM 3'], buzzer = nu
     jackpot: createRunner(createJackpot(() => PRIZES, { resultOf: known })),
   };
   const plays = {
-    'fact-or-bluff': (state) => squarePlay(state, BOARDS),
+    'matira-matibay': (state) => matiraPlay(state, crowd),
+    'fact-or-bluff': (state) => squarePlay(state, BOARDS, { statements: TIE_SAMPLE[0].statements, teams: scores.teams }),
     'word-war': (state) => wordPlay(state, WORDS),
     'top-10': (state) => tenPlay(state, statements),
     'final-four': (state) => fourPlay(state, TOPICS),

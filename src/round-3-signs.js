@@ -101,3 +101,20 @@ export function createArenaSign() {
   }
   return { root, update(t) { time.value = t; } };
 }
+
+export function createCrowdSign() {
+  const time = { value: 0 };
+  const burst = (dark, bright, line) => paint(`
+  float turn = atan(vPlace.y * 1.6, vPlace.x) / 6.2831853 * 18.0 + time * 0.25;
+  float edge = fwidth(turn) * 0.8;
+  float ray = smoothstep(0.25 - edge, 0.25 + edge, abs(fract(turn) - 0.5)) * smoothstep(0.1, 0.6, r);
+  vec3 color = mix(${dark}, ${bright}, ray * 0.45 + 0.3 * (1.0 - r));
+  color = mix(color, ${line}, 1.0 - smoothstep(0.009, 0.014, abs(r - 0.91)));
+  gl_FragColor = vec4(lit(color, 0.08), 1.0);`, { time });
+  const root = twoSided(
+    rim(skin('#e9b21c', 0.55), 0.2),
+    [face(burst('vec3(0.0, 0.1, 0.42)', 'vec3(0.03, 0.27, 0.86)', 'vec3(1.0, 0.82, 0.25)')), words('PRELIMINARY', { set: HEAVY, size: 1.24, wide: 9.2, narrow: 0.66, fill: '#ffffff', line: '#c00000' })],
+    [face(burst('vec3(0.56, 0.0, 0.03)', 'vec3(0.9, 0.1, 0.1)', 'vec3(1.0, 1.0, 1.0)')), words('MATIRA MATIBAY', { set: HEAVY, size: 1.08, wide: 9.1, narrow: 0.59, space: 0.36, fill: '#ffd91f', line: '#3d0206' })],
+  );
+  return { root, update(t) { time.value = t; } };
+}

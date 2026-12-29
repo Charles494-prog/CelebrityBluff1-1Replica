@@ -224,7 +224,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
   function refresh(name) {
     if (name === 'jackpot') loadPrizes();
     if (loading) isOld.add(name);
-    else if (game()?.name === name) game().refresh?.();
+    else if (game()?.name === (name === 'tie-breaker' ? 'round-1' : name)) game().refresh?.();
   }
 
   function setBlack(on) {
@@ -244,7 +244,7 @@ export function createPlayer({ frame: first, cover, idle, timer, tellBuzzer = as
     const entry = { page, place: placeNow(), game: playing.state, ...more };
     if (engine.act(action) === false) return false;
     const isLastCall = page === 'top-10' && ['fact', 'bluff'].includes(action) && playing.play?.().step === 'review';
-    if ((isLastCall || (action.startsWith('open') && page !== 'fact-or-bluff'))) stopClock();
+    if ((isLastCall || (action.startsWith('open') && page !== 'fact-or-bluff') || page === 'matira-matibay')) stopClock();
     if (!UNNOTED.includes(action)) {
       history.add(entry);
       talk = talkAfter(talk, action);

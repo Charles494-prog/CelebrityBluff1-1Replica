@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { join } from 'node:path';
 import { CONTENTS } from '../src/game/contents.js';
 import { USUAL } from '../src/game/jackpot-content.js';
+import { MATIRA_SAMPLE } from '../src/game/matira-content.js';
 import { BOARDS } from '../src/game/round-1-data.js';
+import { TIE_SAMPLE } from '../src/game/round-1-tie.js';
 import { WORDS, pointsFor } from '../src/game/round-2-game-data.js';
 import { levelOf } from '../src/game/round-2-content.js';
 import { TOPICS } from '../src/game/round-3-data.js';
@@ -13,7 +15,9 @@ export const PICTURE_SIZE = 3_000_000;
 const MOST_PICTURES = 500;
 const PICTURE = /^\/pictures\/([a-f0-9]{40}\.(?:webp|png|jpg))$/;
 const ORIGINALS = {
+  'matira-matibay': MATIRA_SAMPLE,
   'round-1': BOARDS,
+  'tie-breaker': TIE_SAMPLE,
   'round-2-game': WORDS.map(({ clue, answer, scrambles }, i) => ({ clue, answer, scrambles, points: pointsFor(WORDS, i), levels: scrambles.map((mixed) => levelOf(mixed, answer)) })),
   'top-10': SAMPLE,
   'round-3': TOPICS,

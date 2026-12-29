@@ -42,6 +42,9 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5247, args: ['
   await main();
   await at('question');
   await main();
+  await at('answers');
+  await press('FACT', true);
+  await at('others');
   await main();
   await at('call');
   await page.locator('#scenes').click();
@@ -63,7 +66,10 @@ await withShow({ folder: process.argv[2] ?? `${root}/dist`, port: 5247, args: ['
   await host.undo();
   await at('call');
   say('Undo walks back through the look', true);
-  await press('FACT');
+  await press('FACT', true);
+  await at('reveal');
+  await main();
+  await at('truth');
   await main();
   await press(/^Right/);
   await at('given');

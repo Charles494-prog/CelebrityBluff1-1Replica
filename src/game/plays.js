@@ -1,6 +1,7 @@
+import { tiePlay } from './round-1-tie.js';
 import { isBackup, pointsFor } from './round-2-game-data.js';
 
-export function squarePlay({ step, board, shown, used, card, call }, boards) {
+export function squarePlay({ step, board, shown, used, card, call, said, marks, tie }, boards, { statements = [], teams = [] } = {}) {
   const { cards } = boards[board];
   const now = card === null ? null : cards[card];
   return {
@@ -12,7 +13,11 @@ export function squarePlay({ step, board, shown, used, card, call }, boards) {
     call,
     cards: cards.map(({ title, points }, i) => ({ title, points, used: used.includes(i) })),
     question: now?.question ?? '',
+    fact: now?.fact ?? '',
     answer: now?.answer ?? '',
+    said,
+    marks,
+    tie: tiePlay(tie, statements, teams),
   };
 }
 

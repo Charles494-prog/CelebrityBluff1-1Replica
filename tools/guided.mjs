@@ -76,6 +76,21 @@ export function asHost(page, { shots = null } = {}) {
         await pause(150);
       }
     },
+    async answer(said, told = said) {
+      await this.at('question');
+      await this.main();
+      await this.at('answers');
+      await this.press(told, true);
+      await this.at('others');
+      await this.main();
+      await this.at('call');
+      await this.press(said, true);
+      await this.at('reveal');
+      await this.main();
+      await this.at('truth');
+      await this.main();
+      await this.at('judge');
+    },
     async jump(name) {
       await ready();
       await host.sheet('Scenes');
@@ -127,7 +142,7 @@ export function asHost(page, { shots = null } = {}) {
   return host;
 }
 
-export async function withShow({ folder, port, args = [], size = { width: 1280, height: 720 } }, work) {
+export async function withShow({ folder, port, args = [], size = { width: 1280, height: 720 }, first = null }, work) {
   const data = mkdtempSync(join(tmpdir(), 'guided-'));
   const site = `http://127.0.0.1:${port}`;
   const server = spawn('node', [`${root}/server/show.js`, '--port', String(port), '--no-open', '--questions', data, '--folder', resolve(folder)], { stdio: 'ignore' });
@@ -148,6 +163,7 @@ export async function withShow({ folder, port, args = [], size = { width: 1280, 
       await cdp.send('Network.enable');
       cdp.on('Network.eventSourceMessageReceived', ({ data: text }) => { link = JSON.parse(text).connect?.link ?? link; });
       await screen.goto(`${site}/show.html`);
+      await first?.(screen);
       await screen.getByRole('button', { name: 'Start the show' }).click();
       await screen.locator('#connect[open] #code').waitFor();
       const listen = (context) => context.addInitScript(() => {

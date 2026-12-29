@@ -110,6 +110,8 @@ async function resume({ page, black, timer: saved, place }) {
   if (black && player.page === page) player.setBlack(true);
 }
 
+const isFull = () => Boolean(document.fullscreenElement) || matchMedia('(display-mode: fullscreen)').matches;
+
 function fullScreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.().catch(() => say('Press F11 for the full screen.'));
@@ -265,7 +267,7 @@ addEventListener('pointermove', moved);
 
 find('start').addEventListener('click', () => {
   gate.close();
-  fullScreen();
+  if (!isFull()) fullScreen();
   player.look();
   if (!player.page) tell('code-screen');
 });
@@ -286,7 +288,7 @@ drawTimer(find('timer'), {
   share: () => timer.share(),
 });
 
-createBanner({ node: find('buzz'), buzzer, isShown: () => player.page === 'word-war' && !player.black });
+createBanner({ node: find('buzz'), buzzer, isShown: () => ['word-war', 'fact-or-bluff'].includes(player.page) && !player.black });
 
 const stream = openStream('/api/screen/events', {
   onLost() {

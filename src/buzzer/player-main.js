@@ -1,5 +1,5 @@
 import { openStream, post } from '../show/link.js';
-import { BUZZES, DOOR, NOTICES, WORDS, cleanCode, isCode } from './words.js';
+import { BUZZES, DOOR, NOTICES, WORDS, cleanCode, isCode, wordsFor } from './words.js';
 
 const URL_POST = '/api/buzzer';
 const HEARTBEAT = 3_500;
@@ -116,7 +116,7 @@ function draw() {
     drawTeams();
     return;
   }
-  const { word, mark, help } = WORDS[view];
+  const { word, mark, help } = wordsFor(view, look.tie);
   find('play').dataset.view = view;
   find('team').textContent = look.team;
   find('leave').hidden = isLost || !look.canLeave;

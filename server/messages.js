@@ -17,7 +17,7 @@ function matches(value, shape) {
 const BUZZER = /^(mode:(hands|phones)|seconds:[1-9]\d?|right|wrong|nobody|open-all|give:team-\d{1,5}|free:team-\d{1,5}|new-code|clear)$/;
 const isTurn = (value) => Number.isSafeInteger(value) && value >= 0;
 const isTeamId = (value) => typeof value === 'string' && /^team-\d{1,5}$/.test(value);
-const isRace = (value) => value === undefined || value === null || matches(value, { word: (word) => Number.isInteger(word) && word >= 0 && word < 100, phase: (phase) => RACES.includes(phase) });
+const isRace = (value) => value === undefined || value === null || matches(value, { word: (word) => Number.isInteger(word) && word >= 0 && word < 100, phase: (phase) => RACES.includes(phase), sit: (sit) => sit === undefined || (Array.isArray(sit) && sit.length <= 20 && sit.every((at) => Number.isInteger(at) && at >= 0 && at < 20)) });
 const buzzer = { id: isId, turn: isTurn, action: (value) => typeof value === 'string' && BUZZER.test(value) };
 
 const command = { id: isId, rev: (value) => typeof value === 'string' && value.length <= 64 };

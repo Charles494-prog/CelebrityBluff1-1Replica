@@ -21,19 +21,14 @@ const parts = {
     for (let i = 0; i < 3; i += 1) await main();
     await at('squares-shown');
     await main();
-    for (const [card, team, mark, words, wanted] of [['SUPER TAGAL!', 'TEAM 1', /^Right/, 'Right TEAM 1 gets 20', '20 0 0'], ['SUPER DAMI!', 'TEAM 2', /^Wrong/, 'Wrong The others get 10 each', '30 0 10']]) {
+    for (const [card, team, mark, words, wanted] of [['SUPER TAGAL!', 'TEAM 1', /^Right/, 'Right: TEAM 1 gets 20', '20 0 0'], ['SUPER DAMI!', 'TEAM 2', /^Wrong/, 'Wrong: the others get 10 each', '30 0 10']]) {
       await at('who');
       await press(team);
       await at('pick');
       await press(card);
       await at('card');
       await press('Show the question');
-      await main();
-      await main();
-      await press('FACT');
-      await at('truth');
-      await main();
-      await at('judge');
+      await phone.answer('FACT', words.startsWith('Right') ? 'FACT' : 'BLUFF');
       say(`the button says ${words}`, (await labels()).includes(words), await labels());
       await phone.page.screenshot({ path: `${out}/5-points-${wanted.replaceAll(' ', '-')}.png` });
       await press(mark);
@@ -186,11 +181,7 @@ const parts = {
         await phone.page.locator('#act .pick:enabled').first().click();
         await at('card');
         await press('Show the question');
-        await main();
-        await main();
-        await press('FACT');
-        await at('truth');
-        await main();
+        await phone.answer('FACT');
         await press(/^Right/);
         await at('given');
         await press('Skip the Scoreboard');
@@ -203,7 +194,7 @@ const parts = {
     await squares();
     await at('out');
     const seen = await phone.labels();
-    say('a tie lets the host choose, and Round 2 is next', seen === 'Nobody leaves: go to Word War|Celebrity Bluff screen|Eliminate TEAM 1…|Eliminate TEAM 2…|Eliminate TEAM 3…' || /Eliminate TEAM 1….*Eliminate TEAM 2….*Eliminate TEAM 3….*Word War.*Celebrity Bluff screen/.test(seen), seen);
+    say('a tie lets the host choose, and Round 2 is next', /^Eliminate TEAM 1….*Nobody leaves\|Play the tie-breaker/.test(seen) || /Eliminate TEAM 1….*Eliminate TEAM 2….*Eliminate TEAM 3….*Word War.*Celebrity Bluff screen/.test(seen), seen);
     await phone.page.screenshot({ path: `${out}/6-end-of-round-1.png` });
     await press('Eliminate TEAM 3');
     await phone.yes();

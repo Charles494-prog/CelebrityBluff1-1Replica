@@ -337,3 +337,10 @@ h1 { font-size: 30px; line-height: 1.14; font-weight: 750; letter-spacing: -0.01
 }
 @media (min-width: 600px) { .with-look { grid-template-columns: 170px minmax(0, 1fr); } .with-look h3 { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.marks { display: grid; gap: 8px; }
+.marks > div { display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--bar); font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.mark { min-height: 52px; border-radius: 13px; border: 3px solid transparent; display: grid; place-items: center; padding: 0; color: #fff; font-size: 18px; }
+.mark.fact { background: var(--fact); }
+.mark.bluff { background: var(--bluff); }
+.mark[aria-pressed='false'] { background: var(--raised); color: var(--quiet); }
+.mark[aria-pressed='true'] { border-color: #fff; }

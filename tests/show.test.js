@@ -110,11 +110,11 @@ test('the Wi-Fi address comes first, virtual ones last', () => {
   assert.equal(allowCommand(list[0], 4180), 'sudo ufw allow from 192.168.1.0/24 to any port 4180 proto tcp');
 });
 
-test('every page has its own name and file, and the preliminary round is out', () => {
-  assert.equal(PAGES.length, 11);
-  assert.equal(new Set(PAGES.map(({ id }) => id)).size, 11);
-  assert.equal(new Set(PAGES.map(({ file }) => file)).size, 11);
-  assert.ok(!PAGES.some(({ id }) => id.includes('preliminary')));
+test('every page has its own name and file, and only Matira Matibay is optional', () => {
+  assert.equal(PAGES.length, 13);
+  assert.equal(new Set(PAGES.map(({ id }) => id)).size, 13);
+  assert.equal(new Set(PAGES.map(({ file }) => file)).size, 13);
+  assert.deepEqual(PAGES.filter(({ label }) => label.includes('optional')).map(({ id }) => id), ['matira-matibay']);
   assert.equal(deviceName('Mozilla/5.0 (Linux; Android 15) Mobile'), 'Android phone');
 });
 

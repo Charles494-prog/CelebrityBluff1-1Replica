@@ -4,7 +4,7 @@ import { drawCode } from './qr.js';
 import { make } from './setup-parts.js';
 import { LONGEST, TIMES, clockText } from './timer.js';
 
-export const READ_ALOUD = ['question', 'clue', 'ten', 'four-question', 'four-intro', 'bonus-pick'];
+export const READ_ALOUD = ['question', 'tie-open', 'matira-read', 'clue', 'ten', 'four-question', 'four-intro', 'bonus-pick'];
 const CALLS = { FACT: 'fact', BLUFF: 'bluff' };
 const sizeOf = (text) => (text.length < 90 ? 'big' : text.length > 190 ? 'small' : '');
 const tag = (word) => make('i', { class: `tag ${CALLS[word]}` }, wordShape(word));
@@ -74,6 +74,11 @@ export function createView(tools) {
     choices: ({ choices, small: isSmall }) => make('div', { class: `choices${isSmall ? ' tight' : ''}` }, ...choices.map(drawPick)),
     phones: ({ phones }) => make('ul', { class: 'phones' }, ...phones.map(({ name, on, text }) => make('li', { class: on ? 'on' : '' }, icon(on ? 'yes' : 'phone'), make('span', {}, name, ...small(text))))),
     reveal: ({ rows }) => make('div', { class: 'reveal' }, ...rows.map((row) => wired({ ...row, on: undefined }, row.on ? 'now' : '', make('span', {}, row.label, ...small(row.small)), ...(row.truth ? [tag(row.truth)] : []), ...(row.shown ? [make('em', {}, 'Shown')] : [])))),
+    marks: ({ rows }) => make('div', { class: 'marks' }, ...rows.map(({ label, calls }) => make('div', { role: 'group', 'aria-label': label }, make('span', {}, label), ...calls.map((one) => {
+      const node = wired(one, `mark ${CALLS[one.word]}`, wordShape(one.word));
+      node.setAttribute('aria-label', `${label}: ${one.word}`);
+      return node;
+    })))),
     count: () => make('div', { class: 'count', role: 'timer' }, make('b', {}, ''), make('span', {}, '')),
     names: () => tools.names(),
     seconds: drawSeconds,

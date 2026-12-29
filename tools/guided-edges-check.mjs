@@ -140,10 +140,17 @@ const parts = {
     await host.at('question');
     await sizes(host, 'question');
     await host.main();
+    await host.at('answers');
+    await sizes(host, 'answers');
+    await host.press('FACT', true);
+    await host.at('others');
     await host.main();
     await host.at('call');
     await sizes(host, 'call');
-    await host.press('FACT');
+    await host.press('FACT', true);
+    await host.at('reveal');
+    await sizes(host, 'reveal');
+    await host.main();
     await host.at('truth');
     await host.main();
     await host.at('judge');

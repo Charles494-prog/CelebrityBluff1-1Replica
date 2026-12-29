@@ -1,5 +1,7 @@
 export const PAGES = [
-  { id: 'main-intro', round: 'Intro', label: 'Celebrity Bluff screen', kind: 'intro', file: 'index.html' },
+  { id: 'main-intro', round: 'Intro', label: 'Celebrity Bluff screen', kind: 'intro', file: 'index.html', next: ['fact-or-bluff-intro'] },
+  { id: 'matira-intro', round: 'Matira Matibay', label: 'Intro to Matira Matibay', kind: 'intro', file: 'matira-matibay.html', next: ['matira-matibay', 'main-intro'] },
+  { id: 'matira-matibay', round: 'Matira Matibay', label: 'Choose the players (optional)', kind: 'game', file: 'game-matira.html', next: ['main-intro'] },
   { id: 'fact-or-bluff-intro', round: 'Fact or Bluff', label: 'Intro to Round 1', kind: 'intro', file: 'round-1.html', next: ['fact-or-bluff', 'main-intro'] },
   { id: 'fact-or-bluff', round: 'Fact or Bluff', label: 'Round 1 game', kind: 'game', file: 'game-round-1.html', next: ['word-war-intro', 'main-intro'] },
   { id: 'word-war-intro', round: 'Word War', label: 'Intro to Round 2', kind: 'intro', file: 'round-2.html', next: ['word-war', 'main-intro'] },

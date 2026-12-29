@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Celebrity Bluff: FACT or BLUFF paper</title>
+<style>
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+section { position: relative; width: 210mm; height: 297mm; display: grid; grid-template-rows: 1fr 1fr; break-after: page; print-color-adjust: exact; }
+section:last-child { break-after: auto; }
+div { display: grid; place-items: center; border: 5mm solid var(--tone); margin: 6mm; border-radius: 6mm; }
+svg { width: 172mm; }
+path { fill: var(--tone); }
+.fact { --tone: #0070c0; }
+.bluff { --tone: #c00000; }
+section::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: .3mm dashed #777; }
+</style></head><body></body></html>

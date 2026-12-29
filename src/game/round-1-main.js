@@ -7,10 +7,12 @@ import { drawFace } from './round-1-face.js';
 import { squarePlay } from './plays.js';
 import { chosenTeam, groupOf, keyOf } from './round-1-groups.js';
 import { createRules } from './round-1-rules.js';
+import { TIE_SAMPLE, tieBreaker, tieRace } from './round-1-tie.js';
 import { createReader } from './scoreboard-saved.js';
 import { wordShape } from './word-shapes.js';
 
 let boards = BOARDS;
+let ties = TIE_SAMPLE;
 
 function loadPictures() {
   [CARD_BACK, CARD_FACE, OVAL, ...boards.flatMap(({ cards }) => cards.map(({ picture }) => picture))].forEach((src) => {
@@ -87,6 +89,14 @@ function drawChosen(card) {
   return element('div', { class: 'chosen', role: 'img', 'aria-label': `${card.title} ${card.points} POINTS` }, drawFace(card));
 }
 
+const drawCall = (word) => element('div', { class: `call ${word.toLowerCase()}` }, textBox('', word, 20.7, [wordShape(word)]));
+
+function drawTie({ at, phase }) {
+  const { text, answer } = ties[0].statements[at];
+  if (phase === 'shown') return drawCall(answer);
+  return textBox(`panel question${phase === 'ready' ? ' tie' : ''}`, phase === 'open' ? text : 'TIE BREAKER', phase === 'open' ? 6.6 : 12);
+}
+
 function view(board, state, { before, cause }) {
   const moving = Boolean(before) && cause !== 'undo' && cause !== 'restart';
   board.classList.toggle('still', !moving);
@@ -94,11 +104,18 @@ function view(board, state, { before, cause }) {
     showTable(board, state, before, moving);
     return;
   }
+  if (before?.step === 'question' && state.step === 'question' && cause !== 'restart') return;
+  if (state.step === 'tie') {
+    if (before?.step === 'tie' && before.tie.phase === state.tie.phase && before.tie.at === state.tie.at) return;
+    board.replaceChildren(drawTie(state.tie));
+    fitAll(board);
+    return;
+  }
   const card = boards[state.board].cards[state.card];
   const screens = {
     card: () => drawChosen(card),
     question: () => textBox('panel question', card.question, 6.6),
-    call: () => element('div', { class: `call ${state.call.toLowerCase()}` }, textBox('', state.call, 20.7, [wordShape(state.call)])),
+    call: () => drawCall(state.call),
     answer: () => drawAnswer(card.answer),
   };
   board.replaceChildren(screens[state.step]());
@@ -109,15 +126,16 @@ function sound(before, after) {
   if (after.step === 'show' && after.shown >= 0) return SOUNDS.reveal;
   if (after.step === 'card') return SOUNDS.card;
   if (after.step === 'call') return SOUNDS[after.call];
+  if (after.step === 'tie') return { ready: SOUNDS.card, open: SOUNDS.reveal, shown: SOUNDS[ties[0].statements[after.tie.at].answer] }[after.tie.phase];
   return null;
 }
 
-boards = await loadQuestions('round-1', round1, boards);
+[boards, ties] = await Promise.all([loadQuestions('round-1', round1, boards), loadQuestions('tie-breaker', tieBreaker, ties)]);
 loadPictures();
 await inTime(document.fonts.load("1em 'Anton'"));
 
 const scores = createReader(localStorage);
-const rules = createRules(() => boards, scores);
+const rules = createRules(() => boards, scores, () => ties[0].statements);
 const game = mountGame({ name: 'round-1', rules, view, sound });
 
 game.worth = () => {
@@ -128,11 +146,12 @@ game.worth = () => {
   const next = !isSetOver ? 'square' : board < boards.length - 1 ? 'set' : 'end';
   return { key: keyOf(game.state), amount: cards[card].points, left: 0, next, team: groupOf(game.state, scores()).team };
 };
-game.play = () => squarePlay(game.state, boards);
+game.play = () => squarePlay(game.state, boards, { statements: ties[0].statements, teams: scores().teams });
+game.race = () => tieRace(game.play().tie, scores().teams);
 game.group = () => groupOf(game.state, scores());
 game.refresh = async () => {
   const sets = boards.length;
-  boards = await loadQuestions('round-1', round1, boards);
+  [boards, ties] = await Promise.all([loadQuestions('round-1', round1, boards), loadQuestions('tie-breaker', tieBreaker, ties)]);
   loadPictures();
   table = null;
   if (boards.length < sets) game.restart();

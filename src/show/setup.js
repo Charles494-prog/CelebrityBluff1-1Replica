@@ -172,7 +172,7 @@ function createEditor({ form, note, root, isShown }) {
         problems = [];
         go(0);
         changed();
-        note(form.back ? 'The usual numbers are back. Press Save to use them.' : form.clear ? 'Everything is cleared. Press Save to use this.' : 'The PowerPoint questions are back. Press Save to use them.');
+        note(['tie-breaker', 'matira-matibay'].includes(form.game) ? 'The first statements are back. Press Save to use them.' : form.back ? 'The usual numbers are back. Press Save to use them.' : form.clear ? 'Everything is cleared. Press Save to use this.' : 'The PowerPoint questions are back. Press Save to use them.');
       }));
     }
     return more;

@@ -19,6 +19,16 @@ export const WORDS = {
   offline: { word: 'NO CONNECTION', mark: CROSS, help: () => 'Trying again. Check that you are on the Wi-Fi of the show.' },
 };
 
+const TIE = {
+  wait: { help: () => 'It opens with the statement. Press only if you know: FACT or BLUFF?' },
+  early: { help: () => 'Locked for a moment. Wait for the statement.' },
+  first: { help: ({ late }) => (late ? 'Time is up. The host decides.' : 'Say it now: FACT or BLUFF?') },
+  other: { help: ({ other }) => `${other} was first.` },
+  locked: { help: () => 'This statement is for the other teams.' },
+  done: { word: 'DONE', help: () => 'Look at the big screen.' },
+};
+export const wordsFor = (view, isTie) => ({ ...WORDS[view], ...(isTie ? TIE[view] : {}) });
+
 export const BUZZES = { ready: [40], early: [60, 60, 60], first: [90, 50, 180], other: [30], won: [60, 40, 60] };
 
 export const DOOR = {
@@ -34,10 +44,10 @@ export const DOOR = {
 
 export const NOTICES = {
   '': 'One phone for each team.',
-  out: 'That team is not in Word War any more.',
+  out: 'That team is not playing any more.',
   freed: 'The host freed your place. Choose your team, or let another phone take it.',
   taken: 'This team already has a phone. The host sees that you ask for its place.',
-  'no-team': 'That team is not in Word War any more.',
+  'no-team': 'That team is not playing any more.',
 };
 
 export const cleanCode = (text) => String(text).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

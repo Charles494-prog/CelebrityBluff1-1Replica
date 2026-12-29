@@ -7,3 +7,4 @@ html, body { margin: 0; height: 100%; background: #1f1f1f; overflow: hidden; }
 #stage.red { background: radial-gradient(#b3121c, #3a0408); }
 #stage.night { background: linear-gradient(#120632, #5b1c8c); }
 #stage.arena { background: radial-gradient(#4a3510, #0b0906); }
+#stage.blue { background: radial-gradient(#0a45db, #020a3d); }

@@ -202,7 +202,7 @@ test('a player never receives the answer, the stage or the other codes', async (
   await screen.press('right');
   await screen.race('done');
   await red.until('lost');
-  const known = ['type', 'count', 'turn', 'seconds', 'notice', 'teams', 'canLeave', 'view', 'team', 'other', 'left', 'late'];
+  const known = ['type', 'count', 'turn', 'seconds', 'notice', 'teams', 'canLeave', 'view', 'team', 'other', 'left', 'late', 'tie'];
   red.events.messages.filter(({ type }) => type !== 'ping').forEach((message) => assert.deepEqual(Object.keys(message).sort(), [...known].sort()));
   const all = JSON.stringify([red.events.messages, blue.events.messages]);
   for (const text of [SECRET_WORD, code, 'actions', 'points']) assert.equal(all.includes(text), false, text);

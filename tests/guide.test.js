@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TOPICS } from '../src/game/round-3-data.js';
-import { lostStep, nextChoice } from '../src/show/guide.js';
+import { guideStep, lostStep, nextChoice } from '../src/show/guide.js';
 import { createShow } from './guide-show.js';
 
 const keys = (show, count) => Array.from({ length: count }, () => {
@@ -16,15 +16,20 @@ function toRound1(show) {
   return show;
 }
 
+const callOf = (show, word) => show.press(show.step().calls.find((one) => one.word === word));
+
 function playSquare(show, square, team, { call = 'FACT', verdict = 'right' } = {}) {
   assert.equal(show.step().key, 'who');
   show.press(show.step().choices[team]);
   assert.equal(show.step().key, 'pick');
   show.press(show.step().choices[square]);
-  keys(show, 3);
-  show.press(show.step().calls.find(({ word }) => word === call));
-  show.main();
-  show.press(show.step().judges.find(({ kind }) => kind === verdict));
+  assert.deepEqual(keys(show, 2), ['card', 'question']);
+  assert.equal(show.step().key, 'answers');
+  callOf(show, call);
+  assert.deepEqual(keys(show, 1), ['others']);
+  assert.equal(show.step().key, 'call');
+  callOf(show, (verdict === 'right') === (call === 'FACT') ? 'FACT' : 'BLUFF');
+  assert.deepEqual(keys(show, 3), ['reveal', 'truth', 'judge']);
   assert.equal(show.step().key, 'given');
   show.main();
   assert.equal(show.step().key, 'board');
@@ -102,16 +107,23 @@ test('one square has a step for every part of the script', () => {
   assert.match(show.step().say, /25,600/);
   show.main();
   assert.equal(show.step().key, 'answers');
+  assert.equal(show.step().main, null);
+  assert.equal(show.step().secret.text, 'NGIPIN');
+  callOf(show, 'FACT');
+  assert.equal(show.stage().play.step, 'question');
+  assert.equal(show.step().key, 'others');
   show.main();
   assert.equal(show.step().key, 'call');
-  assert.deepEqual(show.step().calls.map(({ word }) => word), ['FACT', 'BLUFF']);
-  assert.equal(show.step().main, null);
-  show.press(show.step().calls[1]);
-  assert.equal(show.step().title, 'TEAM 1 says BLUFF');
+  callOf(show, 'BLUFF');
+  assert.equal(show.stage().play.step, 'question');
+  assert.equal(show.step().key, 'reveal');
   show.main();
-  const { judges } = show.step();
-  assert.deepEqual(judges.map(({ small }) => small), ['TEAM 1 gets 20', 'The others get 10 each']);
-  show.press(judges[1]);
+  assert.equal(show.step().title, 'It is a FACT!');
+  show.main();
+  assert.equal(show.step().title, 'TEAM 1 was wrong!');
+  assert.match(show.step().main.label, /^Wrong: the others get 10 each/);
+  assert.match(show.step().more[0].label, /^Right: TEAM 1 gets 20/);
+  show.main();
   assert.deepEqual(show.points, [0, 10, 10]);
   assert.equal(show.step().title, 'The others get 10 each');
   assert.equal(show.step().main.label, 'Show the Scoreboard');
@@ -149,14 +161,80 @@ test('the last team leaves after both sets, with a question first', () => {
   assert.equal(show.step().key, 'rules');
 });
 
-test('a tie in last place asks the host which team leaves', () => {
-  const show = toRound1(createShow());
-  playRound1(show, [['right', 'wrong', 'wrong'], ['right', 'wrong', 'wrong']]);
-  const step = show.step();
-  assert.equal(step.key, 'out');
-  const last = show.points.filter((points) => points === Math.min(...show.points)).length;
-  if (last > 1) assert.equal(step.choices.length, last);
-  else assert.equal(step.choices.length, 0);
+function toTie(options) {
+  const show = toRound1(createShow(options));
+  playRound1(show, [['right', 'right', 'right'], ['right', 'right', 'right']]);
+  assert.equal(show.step().key, 'out');
+  return show;
+}
+const sayTie = (show, name, word) => show.press(show.step().after[0].rows.find(({ label }) => label.startsWith(name)).calls.find((one) => one.word === word));
+
+test('teams with the same last points can play the tie-breaker, or the host decides', () => {
+  const show = toTie();
+  assert.equal(show.step().more.filter(({ label }) => label.startsWith('Eliminate')).length, 3);
+  assert.equal(show.step().main.label, 'Play the tie-breaker');
+  show.main();
+  assert.equal(show.step().key, 'tie-ready');
+  assert.match(show.step().say, /After two statements, the team with no right answer is out/);
+  assert.match(show.step().after[0].title, /Kamay sa dibdib!/);
+});
+
+test('tie-breaker: two right answers stay, the third team leaves', () => {
+  const show = toTie();
+  keys(show, 2);
+  assert.equal(show.step().key, 'tie-open');
+  assert.equal(show.step().secret.text, 'FACT');
+  sayTie(show, 'TEAM 2', 'FACT');
+  assert.match(show.step().title, /TEAM 2 is right and stays/);
+  show.main();
+  assert.doesNotMatch(show.step().say, /TEAM 2/);
+  show.main();
+  assert.deepEqual(show.step().after[0].rows.map(({ label }) => label), ['TEAM 1 says', 'TEAM 3 says']);
+  sayTie(show, 'TEAM 3', 'BLUFF');
+  show.main();
+  assert.equal(show.step().title, 'TEAM 1 leaves the game');
+  show.main();
+  assert.equal(show.step().key, 'round-1-end');
+  assert.deepEqual(show.stage().teams.map(({ name }) => name), ['TEAM 2', 'TEAM 3']);
+});
+
+test('tie-breaker: a wrong answer is out at once', () => {
+  const show = toTie();
+  keys(show, 2);
+  sayTie(show, 'TEAM 3', 'BLUFF');
+  assert.match(show.step().title, /TEAM 3 is wrong and is out/);
+  assert.equal(show.step().main.label, 'Finish the tie-breaker');
+  show.main();
+  assert.equal(show.step().title, 'TEAM 3 leaves the game');
+});
+
+test('tie-breaker: when more than one team has no right answer, the host decides', () => {
+  const show = toTie();
+  keys(show, 2);
+  show.press(pressIn(show.step().more, 'Nobody answers'));
+  keys(show, 2);
+  sayTie(show, 'TEAM 1', 'BLUFF');
+  show.main();
+  assert.equal(show.step().title, 'Still no team is out');
+  assert.deepEqual(show.step().choices.map(({ label }) => label), ['Eliminate TEAM 2…', 'Eliminate TEAM 3…']);
+});
+
+test('tie-breaker with buzzers: the phones connect first, and the first buzz answers', () => {
+  const three = (more = {}) => ({ ...phones(), teams: ['1', '2', '3'].map((n) => ({ id: `team-${n}`, name: `TEAM ${n}`, phone: 'on', asked: false, locked: false })), ...more });
+  const show = toTie();
+  show.main();
+  const lost = three();
+  lost.teams[1].phone = 'none';
+  show.show.buzzer = lost;
+  assert.equal(show.step().main.off, true);
+  assert.match(show.step().main.label, /TEAM 2/);
+  show.show.buzzer = three();
+  assert.match(show.step().after[0].title, /Kamay sa likod!/);
+  show.main();
+  show.show.buzzer = three({ phase: 'answer', first: 'team-3', up: true });
+  assert.equal(show.step().title, 'TEAM 3 buzzed first!');
+  callOf(show, 'BLUFF');
+  assert.match(show.step().title, /TEAM 3 is wrong and is out/);
 });
 
 test('the rules for raised hands say that the first team can try again', () => {
@@ -416,12 +494,19 @@ test('Round 1 asks and reveals with the words of the show', () => {
     show.press(show.step().choices[0]);
     show.press(show.step().choices[0]);
     keys(show, 2);
-    assert.equal(show.step().key, 'answers');
-    assert.match(show.step().say, /sa sagot ng inyong Bluffer na si ______, is it FACT or BLUFF\?/);
+    callOf(show, 'BLUFF');
+    const { rows } = show.step().body[0];
+    show.press(rows[1].calls[0]);
     show.main();
-    assert.match(show.step().say, /BLUFF na BLUFF na\?/);
-    show.press(show.step().calls.find(({ word }) => word === call));
+    assert.match(show.step().say, /sa sagot ng inyong Bluffer na si ______, is it FACT or BLUFF\? BLUFF na BLUFF na\?/);
+    callOf(show, call);
     assert.match(show.step().say, new RegExp(`Bluff Board, ${call} nga ba\\? Please reveal!`));
+    show.main();
+    assert.match(show.step().say, /’Cause this is the fact: Sa traffic jam sa Beijing/);
+    show.main();
+    assert.match(show.step().say, /1 KILOMETRO KADA ISANG ARAW! Ayan, tama si Bluffer ______!/);
+    assert.match(show.step().hint, /The second Bluffer told the fact/);
+    assert.match(show.step().main.label, call === 'BLUFF' ? /^Right/ : /^Wrong/);
   }
 });
 
@@ -432,4 +517,16 @@ test('Word War gives the host the words for a wrong and a right answer', () => {
   const { list } = show.step().after[0];
   assert.match(list[0], /Mali!/);
   assert.match(list[1], new RegExp(`Bluff Board, ${show.stage().play.answer} nga ba\\? Please reveal!`));
+});
+
+test('before the letters the host calls the hands to the right place', () => {
+  const show = createShow();
+  show.press({ command: { type: 'page', page: 'word-war' } });
+  for (let i = 0; i < 6 && show.step().key !== 'clue'; i += 1) show.main();
+  const wordsFor = (buzzer) => {
+    const { after, main } = guideStep({ stage: show.stage(), buzzer, missing: [], seconds: 60 });
+    return `${after[0].title} ${main.small}`;
+  };
+  assert.match(wordsFor({ mode: 'hands', teams: [] }), /Kamay sa dibdib!.*Kamay sa dibdib!/);
+  assert.match(wordsFor({ mode: 'phones', teams: [] }), /Kamay sa likod!.*Kamay sa likod!/);
 });

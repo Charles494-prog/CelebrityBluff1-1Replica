@@ -132,6 +132,11 @@ async function play(isPhones) {
       await host.main();
       await host.at('answers');
       if (isFirst) await both('answers');
+      const told = turns % 2 ? 'FACT' : 'BLUFF';
+      const said = verdict === 'right' ? told : { FACT: 'BLUFF', BLUFF: 'FACT' }[told];
+      await host.press(told, true);
+      await host.at('others');
+      if (isFirst) await both('others');
       await host.main();
       await host.at('call');
       if (isFirst) {
@@ -150,7 +155,10 @@ async function play(isPhones) {
         await host.at('call', 15_000);
         say('and comes back to the same step', true);
       }
-      await host.press(turns % 2 ? 'FACT' : 'BLUFF');
+      await host.press(said, true);
+      await host.at('reveal');
+      if (isFirst) await both('reveal');
+      await host.main();
       await host.at('truth');
       if (isFirst) await both('truth');
       await host.main();
@@ -164,12 +172,21 @@ async function play(isPhones) {
         await host.undo();
         await host.at('truth');
         await host.undo();
+        await host.at('reveal');
+        await host.undo();
         await host.at('call');
+        await host.undo();
+        await host.at('others');
         await host.undo();
         await host.at('answers');
         say('one Undo walks back over points, game and talk', true);
+        await host.press(told, true);
+        await host.at('others');
         await host.main();
-        await host.press('FACT');
+        await host.at('call');
+        await host.press(said, true);
+        await host.at('reveal');
+        await host.main();
         await host.at('truth');
         await host.main();
         await host.at('judge');
