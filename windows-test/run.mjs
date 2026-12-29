@@ -127,7 +127,7 @@ const closeBrowsers = () => browsersNow().filter(({ pid }) => !before.has(pid)).
 
 const leftOver = () => askPowershell("Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -and $_.CommandLine.Contains($env:TEST_ROOT)) -or ($_.ExecutablePath -and $_.ExecutablePath.Contains($env:TEST_ROOT)) } | ForEach-Object { $_.Name + ' ' + $_.ProcessId }", { TEST_ROOT: root });
 
-const shortcutIsRight = (folder) => askPowershell("$file=[IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Celebrity Bluff.lnk'); $link=(New-Object -ComObject WScript.Shell).CreateShortcut($file); [IO.File]::Exists($file) -and $link.TargetPath -eq ($env:TEST_FOLDER + '\\Start Celebrity Bluff.bat') -and $link.WorkingDirectory.TrimEnd('\\') -eq $env:TEST_FOLDER", { TEST_FOLDER: folder });
+const shortcutIsRight = (folder) => askPowershell("$file=[IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Celebrity Bluff.lnk'); $link=(New-Object -ComObject WScript.Shell).CreateShortcut($file); [IO.File]::Exists($file) -and $link.TargetPath -eq ($env:TEST_FOLDER + '\\Start Celebrity Bluff.bat') -and $link.WorkingDirectory.TrimEnd('\\') -eq $env:TEST_FOLDER -and [IO.File]::Exists($env:TEST_FOLDER + '\\launch\\icon.ico') -and $link.IconLocation -eq ($env:TEST_FOLDER + '\\launch\\icon.ico,0')", { TEST_FOLDER: folder });
 const removeShortcut = () => askPowershell("$file=[IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Celebrity Bluff.lnk'); if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) }");
 
 function takePicture(name) {
@@ -167,7 +167,7 @@ try {
   check('the installed Node.js is the official one', existsSync(nodeFile) && Boolean(nodeSum) && sumOf(nodeFile) === nodeSum);
   check('nothing is left of the download', !existsSync(join(folder, '.node-new')));
   const icon = shortcutIsRight(folder);
-  check('the desktop icon opens the Start file of this folder', icon.text === 'True', icon.text);
+  check('the desktop icon opens the Start file of this folder and shows the logo', icon.text === 'True', icon.text);
   const again = await finishBat(folder, INSTALL, env);
   check('Install a second time works and does not download Node.js again', again.code === 0 && !again.text.includes('Getting Node.js'), `exit ${again.code}`);
 

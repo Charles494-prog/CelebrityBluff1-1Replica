@@ -316,15 +316,15 @@ function squareStep(state) {
   }
   if (play.step === 'question') {
     if (place === 'answers') {
-      return { ...base, key: 'answers', title: 'Let the Bluffers answer', body: [{ type: 'steps', steps: [`The Bluffer that ${team} chose answers first and explains.`, 'The other two answer after that, just for fun.'] }], say: quote(`${team}, is your Bluffer telling the truth?`), main: button('Next: FACT or BLUFF', talk('call'), { small: 'When all three have answered' }) };
+      return { ...base, key: 'answers', title: 'Let the Bluffers answer', body: [{ type: 'steps', steps: [`The Bluffer that ${team} chose answers first and explains.`, 'The other two answer after that, just for fun.'] }], say: quote(`${team}, sa sagot ng inyong Bluffer na si ______, is it FACT or BLUFF?`), main: button('Next: FACT or BLUFF', talk('call'), { small: 'When all three have answered' }) };
     }
     if (place === 'call') {
-      return { ...base, key: 'call', group: choices, title: `What is ${team}’s final answer?`, hint: 'Tap it. The big screen shows it right away.', say: quote('Are you sure? FACT na FACT na? Or BLUFF na BLUFF na?'), calls: [{ word: 'FACT', command: act('fact') }, { word: 'BLUFF', command: act('bluff') }], more: change };
+      return { ...base, key: 'call', group: choices, title: `What is ${team}’s final answer?`, hint: 'Repeat the word they said. When they answer “BLUFF na BLUFF!” or “FACT na FACT!”, tap it.', say: quote('BLUFF na BLUFF na? Or FACT na FACT na?'), calls: [{ word: 'FACT', command: act('fact') }, { word: 'BLUFF', command: act('bluff') }], more: change };
     }
     return { ...base, key: 'question', group: choices, title: 'Read the question aloud', say: quote(play.question.trim()), secret: secret('Only you see the answer', play.answer), main: button('Next: the Bluffers answer', talk('answers'), { small: 'The question stays on the big screen' }), more: change };
   }
   if (play.step === 'call') {
-    return { ...base, key: 'truth', title: `${team} says ${play.call}`, hint: 'Wait a moment. Let the class get nervous.', say: quote('Is your Bluffer telling the truth? Bluff board, show us the answer!'), secret: secret('Only you see the answer', play.answer), main: button('Show the correct answer', act('answer')) };
+    return { ...base, key: 'truth', title: `${team} says ${play.call}`, hint: 'Wait a moment. Let the class get nervous.', say: quote(`Bluff Board, ${play.call} nga ba? Please reveal!`), secret: secret('Only you see the answer', play.answer), main: button('Show the correct answer', act('answer')) };
   }
   const { worth, teams } = stage;
   const share = Math.max(...sharePoints(teams.length, stage.group.team, false, worth.amount));
@@ -413,6 +413,8 @@ function warReady(state) {
   return { ...base, key: 'next-word', title: play.backup ? 'A backup word decides' : `Get ready for word ${play.word + 1}`, body: rows, say: quote(play.backup ? 'It is a tie! One more word!' : `The next word is for ${points(play.points)}!`), main };
 }
 
+const verdictWords = (answer) => [{ type: 'ideas', title: 'When they answer', list: ['Wrong: just say “Mali!”', `Right: “Bluff Board, ${answer} nga ba? Please reveal!”`] }];
+
 function warBuzz(state, base, tools) {
   const { stage, buzzer } = state;
   const { play } = stage;
@@ -429,6 +431,7 @@ function warBuzz(state, base, tools) {
       title: `${nameOf(buzzer.first)} buzzed first!`,
       hint: 'They must answer before the time is up.',
       body: [{ type: 'count' }],
+      after: verdictWords(play.answer),
       secret: word,
       judges: [
         { kind: 'right', label: 'Right', small: `${nameOf(buzzer.first)} gets ${number(play.points)}`, buzz: 'right' },
@@ -485,7 +488,7 @@ function warStep(state) {
     ];
     if (buzzer?.mode === 'phones') return warBuzz(state, base, tools);
     const other = teams.length > 2 ? 'another team' : 'the other team';
-    return { ...base, key: 'hands', title: 'Watch for the first hand', hint: `That team answers. If it is wrong or too slow, ${other} may answer, and then the first team again.`, say: quote('Who knows the word? Raise your hand!'), secret: word, more: tools, main: button('Show the answer', act('reveal'), { small: 'When a team is right, or nobody knows' }) };
+    return { ...base, key: 'hands', title: 'Watch for the first hand', hint: `That team answers. Wrong or too slow? Then ${other}.`, say: quote('Who knows the word? Raise your hand!'), after: verdictWords(play.answer), secret: word, more: tools, main: button('Show the answer', act('reveal'), { small: 'When a team is right, or nobody knows' }) };
   }
   if (play.step === 'answer' && !worth.given) {
     return { ...base, key: 'got', title: 'Who got the word?', say: quote(`The word is ${play.answer}!`), choices: teams.map(({ name }, i) => button(name, score(`win:${i}:${worth.amount}`), { side: `Gets ${number(worth.amount)}` })), more: [button('Nobody got it', score('nobody'))] };

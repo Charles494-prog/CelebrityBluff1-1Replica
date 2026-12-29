@@ -40,6 +40,22 @@ b.key { color: #8d0f15; }
 aside { align-self: start; padding: 4mm; background: #fff6bf; print-color-adjust: exact; font-size: 9.8pt; }
 aside h3 { margin: 0 0 1.5mm; }
 tr { break-inside: avoid; }
+.net { margin: 8mm 0 0; padding: 0 5mm 4mm; border: .8mm dashed #b3121a; border-radius: 5mm; }
+.net-name { width: fit-content; margin: -4.5mm auto 3mm; padding: 1mm 6mm; border-radius: 5mm; background: #b3121a; color: #fff; font: 13pt/1.4 Anton, sans-serif; print-color-adjust: exact; }
+.net ul, .net-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; padding: 0; list-style: none; }
+.net ul { text-align: center; }
+.net img, .net-steps img { display: block; width: 100%; height: auto; }
+.net h3, .net-steps h3 { margin: 2mm 0 .5mm; font: 12pt/1.25 Anton, sans-serif; }
+.net-steps { margin-top: 7mm; counter-reset: net; }
+.net-steps li { counter-increment: net; }
+.net-steps li > img, .pair { aspect-ratio: 16 / 10; padding: 1mm; border-radius: 3mm; background: #2a5a9a; color: #fff; print-color-adjust: exact; }
+.pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.net-steps h3::before { content: counter(net) '. '; color: #b3121a; }
+.net-check { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 5mm; }
+.net-check p { padding: 3mm 4mm; border-radius: 3mm; background: #dcf3e2; print-color-adjust: exact; }
+.net-check .bad { background: #fbdcdc; }
+.net-check strong { display: block; }
+.net-check .good strong::before { content: '✓ '; } .net-check .bad strong::before { content: '✕ '; }
 </style></head><body>
 <header><h1>CELEBRITY BLUFF</h1><p>Controller help: run the whole show from your phone</p></header>
 
@@ -64,6 +80,25 @@ tr { break-inside: avoid; }
 <li>Point your phone's camera at the code and open the link. The code in this picture is only an example.</li>
 </ol>
 <div class="big"><img src="controller-help/connect-screen.jpg" alt="Big screen: Host: scan to control the show"></div>
+<h2 class="new">All phones on one network</h2>
+<p>The controller and the team buzzers work only when they share a network with the computer. Internet is not needed.</p>
+<div class="net">
+  <p class="net-name">All on the same Wi-Fi or hotspot</p>
+  <ul>
+    <li><img src="network/computer.svg" width="320" height="200" alt="" /><h3>Computer</h3><p>Shows the big screen on the projector.</p></li>
+    <li><img src="network/host.svg" width="320" height="200" alt="" /><h3>Host’s phone</h3><p>This is the controller. Only the host sees the answers.</p></li>
+    <li><img src="network/teams.svg" width="320" height="200" alt="" /><h3>Team phones</h3><p>These are the buzzers in Word War. One phone for each team.</p></li>
+  </ul>
+</div>
+<ol class="net-steps">
+  <li><div class="pair"><img src="network/wifi-router.svg" width="320" height="200" alt="" /><b>or</b><img src="network/wifi-hotspot.svg" width="320" height="200" alt="" /></div><h3>Choose one network</h3><p>Use one Wi-Fi, or turn on the hotspot of one phone. Connect the computer and <strong>every</strong> phone to it.</p></li>
+  <li><img src="network/scan-host.svg" width="320" height="200" alt="" /><h3>The host scans the big screen</h3><p>Press <strong>Start the show</strong>. The code on the big screen makes the host’s phone the controller.</p></li>
+  <li><img src="network/scan-team.svg" width="320" height="200" alt="" /><h3>Each team scans the host’s phone</h3><p>In Word War, tap <strong>Phone buzzers</strong> on the controller. The players’ code appears on the host’s phone. One player from each team scans it and taps the team’s name.</p></li>
+</ol>
+<div class="net-check">
+  <p class="good"><strong>Works</strong> The computer and all phones show the same Wi-Fi name.</p>
+  <p class="bad"><strong>Does not work</strong> A phone uses mobile data or another Wi-Fi. Turn mobile data off, then scan again.</p>
+</div>
 <h2 class="new">Before the show and the opening</h2>
 <div class="row">
 <figure><img src="controller-help/start.jpg" alt="Controller: Check the show"><figcaption><strong>1. Check the show</strong> Both lines need a green check. <b class="key">Check them</b> opens your questions. Then tap <b class="key">Next: name the teams</b>.</figcaption></figure>
@@ -84,7 +119,7 @@ tr { break-inside: avoid; }
 <div class="row">
 <figure><img src="controller-help/question.jpg" alt="Controller: Read the question"><figcaption><strong>10. Read the question</strong> Scroll down to see the answer. Tap <b class="key">Next: the Bluffers answer</b>. When all three have answered, tap <b class="key">Next: FACT or BLUFF</b>.</figcaption></figure>
 <figure><img src="controller-help/call.jpg" alt="Controller: Tap their final answer"><figcaption><strong>11. Tap their final answer</strong> Does the team think its Bluffer tells the truth? Tap <b class="key">FACT</b> or <b class="key">BLUFF</b>.</figcaption></figure>
-<figure><img src="controller-help/truth.jpg" alt="Controller: Show the correct answer"><figcaption><strong>12. Show the correct answer</strong> Wait a little, then tap <b class="key">Show the correct answer</b>. Explain it to the class.</figcaption></figure>
+<figure><img src="controller-help/truth.jpg" alt="Controller: Show the correct answer"><figcaption><strong>12. Show the correct answer</strong> Say <q>Bluff Board, BLUFF nga ba? Please reveal!</q> Then tap <b class="key">Show the correct answer</b>. Explain it to the class.</figcaption></figure>
 </div>
 <div class="row">
 <figure><img src="controller-help/judge.jpg" alt="Controller: Right or wrong?"><figcaption><strong>13. Right or wrong?</strong> Was the team right? Tap <b class="key">Right</b> or <b class="key">Wrong</b>. The buttons show who gets the points. The game counts them for you.</figcaption></figure>
@@ -109,7 +144,7 @@ tr { break-inside: avoid; }
 <div class="row compact">
 <figure><img src="controller-help/rules.jpg" alt="Controller: Explain the rules"><figcaption><strong>19. Explain the rules</strong> Leave the switch on <b class="key">Raise hands</b>. Read the rules aloud before the first word. Then tap <b class="key">Show the clue</b>.</figcaption></figure>
 <figure><img src="controller-help/clue.jpg" alt="Controller: Read the clue"><figcaption><strong>20. Read the clue</strong> Ask each Bluffer what they think. Then tap <b class="key">Show the mixed letters</b>. The race starts right away.</figcaption></figure>
-<figure><img src="controller-help/hands.jpg" alt="Controller: Watch for the first hand"><figcaption><strong>21. Watch for the first hand</strong> That team answers. Wrong or too slow? The other team may try. When a team is right, tap <b class="key">Show the answer</b>.</figcaption></figure>
+<figure><img src="controller-help/hands.jpg" alt="Controller: Watch for the first hand"><figcaption><strong>21. Watch for the first hand</strong> Wrong? Just say <q>Mali!</q> and let the other team try. Right? Say <q>Bluff Board, IT WEEK nga ba? Please reveal!</q> and tap <b class="key">Show the answer</b>.</figcaption></figure>
 </div>
 <div class="row compact">
 <figure><img src="controller-help/got.jpg" alt="Controller: Who got the word?"><figcaption><strong>22. Who got the word?</strong> Tap the team that was right, or <b class="key">Nobody got it</b>.</figcaption></figure>
@@ -124,7 +159,7 @@ tr { break-inside: avoid; }
 </div>
 <div class="row">
 <figure><img src="controller-help/buzz-open.jpg" alt="Controller: Wait for a buzz"><figcaption><strong>28. Wait for a buzz</strong> You see the word, the teams do not. If a phone stops working, its team can raise a hand.</figcaption></figure>
-<figure><img src="controller-help/buzz.jpg" alt="Controller: A team buzzed"><figcaption><strong>29. A team buzzed</strong> The team has 5 seconds. Tap <b class="key">Right</b> or <b class="key">Wrong or too slow</b>. At zero, nothing happens by itself: you decide.</figcaption></figure>
+<figure><img src="controller-help/buzz.jpg" alt="Controller: A team buzzed"><figcaption><strong>29. A team buzzed</strong> The team has 5 seconds. Wrong: say <q>Mali!</q> Right: say <q>Bluff Board, IT WEEK nga ba? Please reveal!</q> Tap <b class="key">Right</b> or <b class="key">Wrong or too slow</b>. At zero, nothing happens by itself: you decide.</figcaption></figure>
 <figure><img src="controller-help/buzz-next.jpg" alt="Controller: The other team may buzz"><figcaption><strong>30. The other team may buzz</strong> If it is wrong too, the first team can buzz again. If nobody knows, tap <b class="key">Show the answer</b>.</figcaption></figure>
 </div>
 <h3 class="new">When a phone changes, and after the last word</h3>

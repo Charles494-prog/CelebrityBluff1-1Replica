@@ -19,7 +19,7 @@ echo Step 2 of 3: the newest version of the game
 "%NODE%" "server\update.js"
 echo Step 3 of 3: an icon on the desktop
 set "GAME=%~dp0"
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Celebrity Bluff.lnk')); $s.TargetPath=$env:GAME+'Start Celebrity Bluff.bat'; $s.WorkingDirectory=$env:GAME; $s.Save()"
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Celebrity Bluff.lnk')); $s.TargetPath=$env:GAME+'Start Celebrity Bluff.bat'; $s.WorkingDirectory=$env:GAME; $s.IconLocation=$env:GAME+'launch\icon.ico'; $s.Save()"
 if errorlevel 1 echo The icon could not be made. Open Start Celebrity Bluff in this folder instead.
 echo.
 echo Celebrity Bluff is installed. From now on it works without internet.

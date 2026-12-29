@@ -408,3 +408,28 @@ test('the Celebrity Bluff screen in the middle of the show leads back or on', ()
   next.press({ command: { type: 'page', page: 'main-intro' } });
   assert.equal(next.step().main.command.page, 'word-war');
 });
+
+test('Round 1 asks and reveals with the words of the show', () => {
+  for (const call of ['FACT', 'BLUFF']) {
+    const show = toRound1(createShow());
+    keys(show, 4);
+    show.press(show.step().choices[0]);
+    show.press(show.step().choices[0]);
+    keys(show, 2);
+    assert.equal(show.step().key, 'answers');
+    assert.match(show.step().say, /sa sagot ng inyong Bluffer na si ______, is it FACT or BLUFF\?/);
+    show.main();
+    assert.match(show.step().say, /BLUFF na BLUFF na\?/);
+    show.press(show.step().calls.find(({ word }) => word === call));
+    assert.match(show.step().say, new RegExp(`Bluff Board, ${call} nga ba\\? Please reveal!`));
+  }
+});
+
+test('Word War gives the host the words for a wrong and a right answer', () => {
+  const show = createShow();
+  show.press({ command: { type: 'page', page: 'word-war' } });
+  for (let i = 0; i < 6 && show.step().key !== 'hands'; i += 1) show.main();
+  const { list } = show.step().after[0];
+  assert.match(list[0], /Mali!/);
+  assert.match(list[1], new RegExp(`Bluff Board, ${show.stage().play.answer} nga ba\\? Please reveal!`));
+});

@@ -30,8 +30,8 @@ const hideCodes = (page) => page.evaluate((modules) => {
     pen.fillStyle = '#000';
     modules.forEach((line, row) => line.forEach((dark, column) => { if (dark) pen.fillRect((column + edge) * size, (row + edge) * size, size, size); }));
   });
-  const words = document.querySelector('section.code p');
-  if (words?.querySelector('b')) {
+  const words = [...document.querySelectorAll('section.code p')].find((line) => line.querySelector('b') && line.querySelector('strong'));
+  if (words) {
     words.querySelector('b').textContent = '(the address on your phone)';
     words.querySelector('strong').textContent = 'ABCDEF';
   }
@@ -45,6 +45,8 @@ mkdirSync(out, { recursive: true });
 await withShow({ folder, port: 5243, args: ['--enable-unsafe-swiftshader'] }, async ({ browser, screen, link, player, problems }) => {
   const save = async (page, name) => {
     await hideCodes(page);
+    const seen = await page.evaluate(() => document.body.innerText);
+    if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(seen)) throw new Error(`The picture ${name} shows a network address`);
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 82 });
     console.log(name);
   };
